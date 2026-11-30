@@ -443,8 +443,8 @@ class AdminMetric extends StatelessWidget {
   }
 }
 
-BoxDecoration adminSurface() => BoxDecoration(
-  color: Colors.white,
+BoxDecoration adminSurface({Color? color}) => BoxDecoration(
+  color: color ?? Colors.white,
   borderRadius: BorderRadius.circular(16),
   border: Border.all(color: TheWeColor.black300.withValues(alpha: .22)),
   boxShadow: const [

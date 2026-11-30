@@ -316,6 +316,7 @@ class AdminEmployeeManagement extends ConsumerWidget {
     EmployeeAccount account,
   ) async {
     final reason = TextEditingController();
+    var rehireDate = DateTime.now();
     var errorMessage = '';
     await showDialog<void>(
       context: context,
@@ -328,6 +329,22 @@ class AdminEmployeeManagement extends ConsumerWidget {
             children: [
               TheWeModalHeader(title: '${account.name} 재입사 처리'),
               const SizedBox(height: 18),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.calendar_today_outlined),
+                label: Text('재입사일  ${DateFormat('yyyy-MM-dd').format(rehireDate)}'),
+                onPressed: () async {
+                  final picked = await showTheWeDatePicker(
+                    dialogContext,
+                    initialDate: rehireDate,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime(DateTime.now().year + 2, 12, 31),
+                    title: '재입사일 선택',
+                    dialogKey: const ValueKey('employee-rehire-date-picker'),
+                  );
+                  if (picked != null) setDialogState(() => rehireDate = picked);
+                },
+              ),
+              const SizedBox(height: 12),
               TextField(
                 controller: reason,
                 maxLines: 3,
@@ -362,6 +379,7 @@ class AdminEmployeeManagement extends ConsumerWidget {
                   if (confirmed != true || !dialogContext.mounted) return;
                   final message = await ref.read(approvalDashboardControllerProvider.notifier).rehireEmployee(
                     userId: account.id,
+                    hireDate: DateFormat('yyyy-MM-dd').format(rehireDate),
                     reason: text,
                   );
                   if (!dialogContext.mounted) return;
@@ -873,11 +891,16 @@ class _EmployeeManagementDirectoryState
   );
 
   List<Widget> _employeeRow(EmployeeAccount account) => <Widget>[
-    Column(
+    Container(
       key: ValueKey('employee-row-${account.id}'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      color: account.isRetired
+          ? TheWeColor.danger.withValues(alpha: .08)
+          : null,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
         Text(account.name),
         const SizedBox(height: 3),
         Text(
@@ -891,7 +914,8 @@ class _EmployeeManagementDirectoryState
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-      ],
+        ],
+      ),
     ),
     Text(account.department),
     Text(account.position),
@@ -952,7 +976,11 @@ class _EmployeeCard extends StatelessWidget {
     width: double.infinity,
     margin: const EdgeInsets.only(bottom: 8),
     padding: const EdgeInsets.all(12),
-    decoration: adminSurface(),
+    decoration: adminSurface(
+      color: account.isRetired
+          ? TheWeColor.danger.withValues(alpha: .08)
+          : null,
+    ),
     child: Column(
       children: [
         Row(

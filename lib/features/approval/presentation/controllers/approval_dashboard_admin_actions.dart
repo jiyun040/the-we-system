@@ -399,21 +399,24 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
 
   Future<String?> rehireEmployee({
     required String userId,
+    required String hireDate,
     required String reason,
   }) async {
     final current = currentDashboardState;
     final account = current?.accounts.where((item) => item.id == userId).firstOrNull;
     if (account == null) return '재입사 처리할 직원을 찾지 못했습니다.';
     if (reason.trim().isEmpty) return '재입사 사유를 입력해 주세요.';
+    if (DateTime.tryParse(hireDate) == null) return '재입사일을 YYYY-MM-DD 형식으로 입력해 주세요.';
     setApprovalDashboardState(this, (value) => value.copyWith(
       accounts: value.accounts.map((item) => item.id == userId
-          ? item.copyWith(clearRetirement: true, retirementReason: reason.trim())
+          ? item.copyWith(clearRetirement: true, hireDate: hireDate.trim(), retirementReason: reason.trim())
           : item).toList(),
     ));
     try {
       await api.updateEmployee(userId, {
         'retiredAt': null,
         'retirementReason': reason.trim(),
+        'hireDate': hireDate.trim(),
       });
       return null;
     } catch (error) {
