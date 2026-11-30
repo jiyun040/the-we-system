@@ -222,34 +222,78 @@ class AdminEmployeeManagement extends ConsumerWidget {
     WidgetRef ref,
     EmployeeAccount account,
   ) async {
-    final date = TextEditingController(text: DateTime.now().toIso8601String().substring(0, 10));
+    final date = TextEditingController(
+      text: DateTime.now().toIso8601String().substring(0, 10),
+    );
     final reason = TextEditingController();
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('${account.name} 퇴사 처리'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: date, decoration: const InputDecoration(labelText: '퇴사일', hintText: 'YYYY-MM-DD')),
-          const SizedBox(height: 10),
-          TextField(controller: reason, maxLines: 3, decoration: const InputDecoration(labelText: '퇴사 사유')),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('취소')),
-          FilledButton(
-            onPressed: () {
-              final message = ref.read(approvalDashboardControllerProvider.notifier).retireEmployee(
-                userId: account.id, retiredAt: date.text, reason: reason.text,
-              );
-              if (message != null) {
-                showTheWeSnackBar(context, message: message);
-                return;
-              }
-              Navigator.pop(dialogContext);
-              Navigator.pop(context);
-            },
-            child: const Text('퇴사 처리'),
-          ),
-        ],
+      builder: (dialogContext) => TheWeModalSurface(
+        maxWidth: 540,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TheWeModalHeader(title: '${account.name} 퇴사 처리'),
+            const SizedBox(height: 18),
+            TextField(
+              controller: date,
+              decoration: const InputDecoration(labelText: '퇴사일', hintText: 'YYYY-MM-DD'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: reason,
+              maxLines: 3,
+              decoration: const InputDecoration(labelText: '퇴사 사유'),
+            ),
+            const SizedBox(height: 22),
+            TheWeModalActions(
+              primaryLabel: '퇴사 처리',
+              secondaryLabel: '취소',
+              primaryColor: TheWeColor.danger,
+              onSecondaryPressed: () => Navigator.pop(dialogContext),
+              onPrimaryPressed: () async {
+                final retiredAt = date.text.trim();
+                final retirementReason = reason.text.trim();
+                if (DateTime.tryParse(retiredAt) == null || retirementReason.isEmpty) {
+                  showTheWeSnackBar(
+                    context,
+                    message: DateTime.tryParse(retiredAt) == null
+                        ? '퇴사일을 YYYY-MM-DD 형식으로 입력해 주세요.'
+                        : '퇴사 사유를 입력해 주세요.',
+                  );
+                  return;
+                }
+                final confirmed = await showDialog<bool>(
+                  context: dialogContext,
+                  builder: (confirmContext) => TheWeConfirmDialog(
+                    title: '퇴사 처리할까요?',
+                    message: '${account.name}님을 $retiredAt 퇴사 처리합니다.\n사유: $retirementReason',
+                    primaryLabel: '확인',
+                    secondaryLabel: '취소',
+                    primaryColor: TheWeColor.danger,
+                    onPrimaryPressed: () => Navigator.of(confirmContext).pop(true),
+                    onSecondaryPressed: () => Navigator.of(confirmContext).pop(false),
+                  ),
+                );
+                if (confirmed != true || !dialogContext.mounted) return;
+                final message = ref
+                    .read(approvalDashboardControllerProvider.notifier)
+                    .retireEmployee(
+                      userId: account.id,
+                      retiredAt: retiredAt,
+                      reason: retirementReason,
+                    );
+                if (message != null) {
+                  showTheWeSnackBar(context, message: message);
+                  return;
+                }
+                Navigator.pop(dialogContext);
+                Navigator.pop(context);
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
