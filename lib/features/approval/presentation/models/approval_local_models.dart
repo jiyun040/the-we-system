@@ -66,6 +66,8 @@ class EmployeeAccount {
     this.annualLeaveDays,
     this.monthlyLeaveDays,
     this.leaveBalanceAdjustment = 0,
+    this.retiredAt,
+    this.retirementReason = '',
   });
 
   final String id;
@@ -79,6 +81,10 @@ class EmployeeAccount {
   final double? annualLeaveDays;
   final double? monthlyLeaveDays;
   final double leaveBalanceAdjustment;
+  final String? retiredAt;
+  final String retirementReason;
+
+  bool get isRetired => retiredAt != null && retiredAt!.trim().isNotEmpty;
 
   String get normalizedId =>
       id.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
@@ -115,6 +121,8 @@ class EmployeeAccount {
     double? annualLeaveDays,
     double? monthlyLeaveDays,
     double? leaveBalanceAdjustment,
+    String? retiredAt,
+    String? retirementReason,
   }) {
     return EmployeeAccount(
       id: id ?? this.id,
@@ -129,6 +137,8 @@ class EmployeeAccount {
       monthlyLeaveDays: monthlyLeaveDays ?? this.monthlyLeaveDays,
       leaveBalanceAdjustment:
           leaveBalanceAdjustment ?? this.leaveBalanceAdjustment,
+      retiredAt: retiredAt ?? this.retiredAt,
+      retirementReason: retirementReason ?? this.retirementReason,
     );
   }
 }

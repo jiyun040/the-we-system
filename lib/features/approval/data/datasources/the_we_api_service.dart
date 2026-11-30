@@ -591,6 +591,8 @@ EmployeeAccount _account(Map<String, dynamic> data) => EmployeeAccount(
   monthlyLeaveDays: (data['monthlyLeaveDays'] as num?)?.toDouble(),
   leaveBalanceAdjustment:
       (data['leaveBalanceAdjustment'] as num?)?.toDouble() ?? 0,
+  retiredAt: data['retiredAt']?.toString(),
+  retirementReason: data['retirementReason']?.toString() ?? '',
 );
 
 ApprovalFormTemplate _formTemplate(Map<String, dynamic> data) =>

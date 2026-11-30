@@ -127,6 +127,11 @@ class AdminNoticeManagement extends ConsumerWidget {
                             icon: const Icon(Icons.edit_outlined),
                             tooltip: notice.isDraft ? '임시저장본 이어 쓰기' : '공지 수정',
                           ),
+                          TextButton(
+                            key: ValueKey('admin-notice-publish-${notice.id}'),
+                            onPressed: () => _toggleNoticePublished(context, ref, notice),
+                            child: Text(notice.isDraft ? '개시' : '미개시'),
+                          ),
                           IconButton(
                             key: ValueKey('admin-notice-delete-${notice.id}'),
                             onPressed: () =>
@@ -144,6 +149,26 @@ class AdminNoticeManagement extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+
+  Future<void> _toggleNoticePublished(
+    BuildContext context,
+    WidgetRef ref,
+    PortalNotice notice,
+  ) async {
+    final message = await ref.read(approvalDashboardControllerProvider.notifier).saveNotice(
+      noticeId: notice.id,
+      title: notice.title,
+      content: notice.content,
+      isPinned: notice.isPinned,
+      isDraft: !notice.isDraft,
+      attachments: notice.attachments,
+    );
+    if (!context.mounted) return;
+    showTheWeSnackBar(
+      context,
+      message: message ?? (notice.isDraft ? '공지사항을 개시했습니다.' : '공지사항을 미개시했습니다.'),
     );
   }
 

@@ -374,6 +374,29 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
     return null;
   }
 
+  String? retireEmployee({
+    required String userId,
+    required String retiredAt,
+    required String reason,
+  }) {
+    final current = currentDashboardState;
+    if (current == null) return '직원 정보를 불러오지 못했습니다.';
+    final account = current.accounts.where((item) => item.id == userId).firstOrNull;
+    if (account == null) return '퇴사 처리할 직원을 찾지 못했습니다.';
+    if (DateTime.tryParse(retiredAt) == null) return '퇴사일을 YYYY-MM-DD 형식으로 입력해 주세요.';
+    if (reason.trim().isEmpty) return '퇴사 사유를 입력해 주세요.';
+    setApprovalDashboardState(this, (value) => value.copyWith(
+      accounts: value.accounts.map((item) => item.id == userId
+          ? item.copyWith(retiredAt: retiredAt.trim(), retirementReason: reason.trim())
+          : item).toList(),
+    ));
+    syncRemote(() => api.updateEmployee(userId, {
+      'retiredAt': retiredAt.trim(),
+      'retirementReason': reason.trim(),
+    }));
+    return null;
+  }
+
   String? addEmployee({
     required String id,
     required String password,

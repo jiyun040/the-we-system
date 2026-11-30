@@ -217,6 +217,43 @@ class AdminEmployeeManagement extends ConsumerWidget {
     );
   }
 
+  Future<void> _retireEmployee(
+    BuildContext context,
+    WidgetRef ref,
+    EmployeeAccount account,
+  ) async {
+    final date = TextEditingController(text: DateTime.now().toIso8601String().substring(0, 10));
+    final reason = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('${account.name} 퇴사 처리'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: date, decoration: const InputDecoration(labelText: '퇴사일', hintText: 'YYYY-MM-DD')),
+          const SizedBox(height: 10),
+          TextField(controller: reason, maxLines: 3, decoration: const InputDecoration(labelText: '퇴사 사유')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('취소')),
+          FilledButton(
+            onPressed: () {
+              final message = ref.read(approvalDashboardControllerProvider.notifier).retireEmployee(
+                userId: account.id, retiredAt: date.text, reason: reason.text,
+              );
+              if (message != null) {
+                showTheWeSnackBar(context, message: message);
+                return;
+              }
+              Navigator.pop(dialogContext);
+              Navigator.pop(context);
+            },
+            child: const Text('퇴사 처리'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _editEmployee(
     BuildContext context,
     WidgetRef ref,
@@ -350,6 +387,12 @@ class AdminEmployeeManagement extends ConsumerWidget {
             ),
           ),
           actions: [
+            TextButton(
+              key: const ValueKey('employee-retire-button'),
+              style: TextButton.styleFrom(foregroundColor: TheWeColor.danger),
+              onPressed: () => _retireEmployee(context, ref, account),
+              child: const Text('퇴사'),
+            ),
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('취소'),
@@ -492,7 +535,7 @@ class _DepartmentAutocompleteField extends StatelessWidget {
   }
 }
 
-enum _EmployeeDirectoryMode { all, department, name }
+enum _EmployeeDirectoryMode { all, department, name, retired }
 
 class _EmployeeManagementDirectory extends StatefulWidget {
   const _EmployeeManagementDirectory({
@@ -529,6 +572,9 @@ class _EmployeeManagementDirectoryState
     switch (_mode) {
       case _EmployeeDirectoryMode.all:
         return accounts..sort(compareEmployeeOrganizationOrder);
+      case _EmployeeDirectoryMode.retired:
+        return accounts.where((account) => account.isRetired).toList()
+          ..sort(compareEmployeeOrganizationOrder);
       case _EmployeeDirectoryMode.department:
         final department = _effectiveDepartment;
         return accounts
@@ -584,6 +630,11 @@ class _EmployeeManagementDirectoryState
               key: const ValueKey('employee-filter-name'),
               label: '이름',
               mode: _EmployeeDirectoryMode.name,
+            ),
+            _filterChip(
+              key: const ValueKey('employee-filter-retired'),
+              label: '퇴사',
+              mode: _EmployeeDirectoryMode.retired,
             ),
             if (_mode == _EmployeeDirectoryMode.department)
               TheWeDropdown<String>(
@@ -700,6 +751,13 @@ class _EmployeeManagementDirectoryState
           account.id,
           style: TheWeTextStyle.caption.copyWith(color: TheWeColor.black500),
         ),
+        if (account.isRetired)
+          Text(
+            '퇴사 ${account.retiredAt} · ${account.retirementReason}',
+            style: TheWeTextStyle.caption.copyWith(color: TheWeColor.danger),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
       ],
     ),
     Text(account.department),
@@ -791,6 +849,15 @@ class _EmployeeCard extends StatelessWidget {
                       color: TheWeColor.black500,
                     ),
                   ),
+                  if (account.isRetired)
+                    Text(
+                      '퇴사 ${account.retiredAt} · ${account.retirementReason}',
+                      style: TheWeTextStyle.caption.copyWith(
+                        color: TheWeColor.danger,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                 ],
               ),
             ),
