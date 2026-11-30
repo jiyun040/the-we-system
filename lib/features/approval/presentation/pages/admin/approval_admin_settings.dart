@@ -366,7 +366,11 @@ class _IntegratedOrganizationSettingsState
                 final department = widget.state.departments[index];
                 final members =
                     widget.state.accounts
-                        .where((account) => account.department == department)
+                        .where(
+                          (account) =>
+                              account.department == department &&
+                              !account.isRetired,
+                        )
                         .toList()
                       ..sort((a, b) => a.name.compareTo(b.name));
                 final controller = _controllers.putIfAbsent(

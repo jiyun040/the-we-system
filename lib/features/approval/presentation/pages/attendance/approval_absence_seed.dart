@@ -6,7 +6,7 @@ List<ApprovalCompanyAttendanceRowData> buildApprovalCompanyRows(
   List<EmployeeAccount> accounts,
   Map<String, AttendanceSnapshot> attendanceMap,
 ) {
-  return accounts.map((account) {
+  return accounts.where((account) => !account.isRetired).map((account) {
     final snapshot =
         attendanceMap[account.id] ??
         approvalAttendanceSeedState[account.id] ??

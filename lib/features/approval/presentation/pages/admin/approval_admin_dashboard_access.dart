@@ -120,7 +120,8 @@ class AdminDashboard extends ConsumerWidget {
                   width: width,
                   icon: Icons.people_outline,
                   label: '전체 직원',
-                  value: '${state.accounts.length}명',
+                  value:
+                      '${state.accounts.where((account) => !account.isRetired).length}명',
                   onTap: () => showAdminEmployeeLeaveDirectory(context, state),
                 ),
                 AdminMetric(
