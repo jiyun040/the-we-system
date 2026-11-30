@@ -226,11 +226,13 @@ class AdminEmployeeManagement extends ConsumerWidget {
       text: DateTime.now().toIso8601String().substring(0, 10),
     );
     final reason = TextEditingController();
+    var errorMessage = '';
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => TheWeModalSurface(
-        maxWidth: 540,
-        child: Column(
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => TheWeModalSurface(
+          maxWidth: 540,
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -246,6 +248,15 @@ class AdminEmployeeManagement extends ConsumerWidget {
               maxLines: 3,
               decoration: const InputDecoration(labelText: '퇴사 사유'),
             ),
+            if (errorMessage.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                errorMessage,
+                style: TheWeTextStyle.caption.copyWith(
+                  color: TheWeColor.danger,
+                ),
+              ),
+            ],
             const SizedBox(height: 22),
             TheWeModalActions(
               primaryLabel: '퇴사 처리',
@@ -256,14 +267,14 @@ class AdminEmployeeManagement extends ConsumerWidget {
                 final retiredAt = date.text.trim();
                 final retirementReason = reason.text.trim();
                 if (DateTime.tryParse(retiredAt) == null || retirementReason.isEmpty) {
-                  showTheWeSnackBar(
-                    context,
-                    message: DateTime.tryParse(retiredAt) == null
+                  setDialogState(
+                    () => errorMessage = DateTime.tryParse(retiredAt) == null
                         ? '퇴사일을 YYYY-MM-DD 형식으로 입력해 주세요.'
                         : '퇴사 사유를 입력해 주세요.',
                   );
                   return;
                 }
+                setDialogState(() => errorMessage = '');
                 final confirmed = await showDialog<bool>(
                   context: dialogContext,
                   builder: (confirmContext) => TheWeConfirmDialog(
@@ -293,6 +304,7 @@ class AdminEmployeeManagement extends ConsumerWidget {
               },
             ),
           ],
+          ),
         ),
       ),
     );
