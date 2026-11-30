@@ -379,7 +379,7 @@ class ApprovalDashboardState {
     }
     final missing =
         accounts
-            .where((account) => !account.isSystemAdministrator)
+            .where((account) => !account.isSystemAdministrator && !account.isRetired)
             .map((account) => account.department.trim())
             .where(
               (department) =>
@@ -400,6 +400,7 @@ class ApprovalDashboardState {
         .where(
           (account) =>
               !account.isSystemAdministrator &&
+              !account.isRetired &&
               account.department.trim() == selectedOrgDepartment,
         )
         .toList()
@@ -408,7 +409,9 @@ class ApprovalDashboardState {
 
   List<EmployeeAccount> get organizationOrderedAccounts {
     final departmentOrder = departments;
-    return accounts.where((account) => !account.isSystemAdministrator).toList()
+    return accounts
+        .where((account) => !account.isSystemAdministrator && !account.isRetired)
+        .toList()
       ..sort((left, right) {
         final leftIndex = departmentOrder.indexOf(left.department.trim());
         final rightIndex = departmentOrder.indexOf(right.department.trim());
