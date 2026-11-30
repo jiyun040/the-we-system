@@ -157,18 +157,33 @@ class AdminNoticeManagement extends ConsumerWidget {
     WidgetRef ref,
     PortalNotice notice,
   ) async {
+    final publishing = notice.isDraft;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => TheWeConfirmDialog(
+        title: publishing ? '공지사항을 개시할까요?' : '공지사항을 미개시할까요?',
+        message: publishing
+            ? '개시하면 사용자들이 ‘${notice.title.isEmpty ? '(제목 없음)' : notice.title}’ 공지사항을 볼 수 있습니다.'
+            : '미개시하면 관리자 목록에는 남아 있지만 사용자들에게는 표시되지 않습니다.',
+        primaryLabel: publishing ? '개시' : '미개시',
+        secondaryLabel: '취소',
+        onPrimaryPressed: () => Navigator.of(dialogContext).pop(true),
+        onSecondaryPressed: () => Navigator.of(dialogContext).pop(false),
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
     final message = await ref.read(approvalDashboardControllerProvider.notifier).saveNotice(
       noticeId: notice.id,
       title: notice.title,
       content: notice.content,
       isPinned: notice.isPinned,
-      isDraft: !notice.isDraft,
+      isDraft: !publishing,
       attachments: notice.attachments,
     );
     if (!context.mounted) return;
     showTheWeSnackBar(
       context,
-      message: message ?? (notice.isDraft ? '공지사항을 개시했습니다.' : '공지사항을 미개시했습니다.'),
+      message: message ?? (publishing ? '공지사항을 개시했습니다.' : '공지사항을 미개시했습니다.'),
     );
   }
 
