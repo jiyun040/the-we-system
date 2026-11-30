@@ -397,6 +397,31 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
     return null;
   }
 
+  Future<String?> rehireEmployee({
+    required String userId,
+    required String reason,
+  }) async {
+    final current = currentDashboardState;
+    final account = current?.accounts.where((item) => item.id == userId).firstOrNull;
+    if (account == null) return '재입사 처리할 직원을 찾지 못했습니다.';
+    if (reason.trim().isEmpty) return '재입사 사유를 입력해 주세요.';
+    setApprovalDashboardState(this, (value) => value.copyWith(
+      accounts: value.accounts.map((item) => item.id == userId
+          ? item.copyWith(clearRetirement: true, retirementReason: reason.trim())
+          : item).toList(),
+    ));
+    try {
+      await api.updateEmployee(userId, {
+        'retiredAt': null,
+        'retirementReason': reason.trim(),
+      });
+      return null;
+    } catch (error) {
+      await reloadRemoteState();
+      return userFacingErrorMessage(error, fallback: '재입사 처리에 실패했습니다.');
+    }
+  }
+
   String? addEmployee({
     required String id,
     required String password,

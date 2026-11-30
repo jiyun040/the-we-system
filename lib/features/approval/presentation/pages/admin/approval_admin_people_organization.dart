@@ -310,6 +310,76 @@ class AdminEmployeeManagement extends ConsumerWidget {
     );
   }
 
+  Future<void> _rehireEmployee(
+    BuildContext context,
+    WidgetRef ref,
+    EmployeeAccount account,
+  ) async {
+    final reason = TextEditingController();
+    var errorMessage = '';
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => TheWeModalSurface(
+          maxWidth: 540,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TheWeModalHeader(title: '${account.name} 재입사 처리'),
+              const SizedBox(height: 18),
+              TextField(
+                controller: reason,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: '재입사 사유'),
+              ),
+              if (errorMessage.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(errorMessage, style: TheWeTextStyle.caption.copyWith(color: TheWeColor.danger)),
+              ],
+              const SizedBox(height: 22),
+              TheWeModalActions(
+                primaryLabel: '재입사 처리',
+                secondaryLabel: '취소',
+                onSecondaryPressed: () => Navigator.pop(dialogContext),
+                onPrimaryPressed: () async {
+                  final text = reason.text.trim();
+                  if (text.isEmpty) {
+                    setDialogState(() => errorMessage = '재입사 사유를 입력해 주세요.');
+                    return;
+                  }
+                  final confirmed = await showDialog<bool>(
+                    context: dialogContext,
+                    builder: (confirmContext) => TheWeConfirmDialog(
+                      title: '재입사 처리할까요?',
+                      message: '${account.name}님의 계정을 다시 사용할 수 있도록 처리합니다.\n사유: $text',
+                      primaryLabel: '확인',
+                      secondaryLabel: '취소',
+                      onPrimaryPressed: () => Navigator.of(confirmContext).pop(true),
+                      onSecondaryPressed: () => Navigator.of(confirmContext).pop(false),
+                    ),
+                  );
+                  if (confirmed != true || !dialogContext.mounted) return;
+                  final message = await ref.read(approvalDashboardControllerProvider.notifier).rehireEmployee(
+                    userId: account.id,
+                    reason: text,
+                  );
+                  if (!dialogContext.mounted) return;
+                  if (message != null) {
+                    setDialogState(() => errorMessage = message);
+                    return;
+                  }
+                  Navigator.pop(dialogContext);
+                  Navigator.pop(context);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _editEmployee(
     BuildContext context,
     WidgetRef ref,
@@ -443,12 +513,19 @@ class AdminEmployeeManagement extends ConsumerWidget {
             ),
           ),
           actions: [
-            TextButton(
-              key: const ValueKey('employee-retire-button'),
-              style: TextButton.styleFrom(foregroundColor: TheWeColor.danger),
-              onPressed: () => _retireEmployee(context, ref, account),
-              child: const Text('퇴사'),
-            ),
+            if (account.isRetired)
+              TextButton(
+                key: const ValueKey('employee-rehire-button'),
+                onPressed: () => _rehireEmployee(context, ref, account),
+                child: const Text('재입사'),
+              )
+            else
+              TextButton(
+                key: const ValueKey('employee-retire-button'),
+                style: TextButton.styleFrom(foregroundColor: TheWeColor.danger),
+                onPressed: () => _retireEmployee(context, ref, account),
+                child: const Text('퇴사'),
+              ),
             TextButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('취소'),

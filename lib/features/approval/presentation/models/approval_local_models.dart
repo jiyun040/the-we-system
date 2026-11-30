@@ -123,6 +123,7 @@ class EmployeeAccount {
     double? leaveBalanceAdjustment,
     String? retiredAt,
     String? retirementReason,
+    bool clearRetirement = false,
   }) {
     return EmployeeAccount(
       id: id ?? this.id,
@@ -137,7 +138,7 @@ class EmployeeAccount {
       monthlyLeaveDays: monthlyLeaveDays ?? this.monthlyLeaveDays,
       leaveBalanceAdjustment:
           leaveBalanceAdjustment ?? this.leaveBalanceAdjustment,
-      retiredAt: retiredAt ?? this.retiredAt,
+      retiredAt: clearRetirement ? null : (retiredAt ?? this.retiredAt),
       retirementReason: retirementReason ?? this.retirementReason,
     );
   }

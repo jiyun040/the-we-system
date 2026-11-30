@@ -787,6 +787,7 @@ int compareEmployeeOrganizationOrder(
   EmployeeAccount left,
   EmployeeAccount right,
 ) {
+  if (left.isRetired != right.isRetired) return left.isRetired ? 1 : -1;
   final leftRank = _positionRank(left.position);
   final rightRank = _positionRank(right.position);
   final positionComparison = leftRank.compareTo(rightRank);
