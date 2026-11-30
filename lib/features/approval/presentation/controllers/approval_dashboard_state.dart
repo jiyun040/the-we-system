@@ -162,7 +162,7 @@ class ApprovalDashboardState {
   bool get isAdmin => currentUser?.canAccessAdminMode ?? false;
 
   List<EmployeeAccount> get leaveManagementAccounts => accounts
-      .where((account) => !account.isSystemAdministrator)
+      .where((account) => !account.isSystemAdministrator && !account.isRetired)
       .toList();
 
   bool get isAdminMode => isAdmin && adminMode;

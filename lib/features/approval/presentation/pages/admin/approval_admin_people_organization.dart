@@ -873,6 +873,13 @@ class _EmployeeManagementDirectoryState
               .55,
             ],
             minWidth: 1200,
+            rowColors: accounts
+                .map(
+                  (account) => account.isRetired
+                      ? TheWeColor.danger.withValues(alpha: .08)
+                      : null,
+                )
+                .toList(),
             rows: accounts.map((account) => _employeeRow(account)).toList(),
           ),
       ],
@@ -891,16 +898,11 @@ class _EmployeeManagementDirectoryState
   );
 
   List<Widget> _employeeRow(EmployeeAccount account) => <Widget>[
-    Container(
+    Column(
       key: ValueKey('employee-row-${account.id}'),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      color: account.isRetired
-          ? TheWeColor.danger.withValues(alpha: .08)
-          : null,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
         Text(account.name),
         const SizedBox(height: 3),
         Text(
@@ -914,8 +916,7 @@ class _EmployeeManagementDirectoryState
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-        ],
-      ),
+      ],
     ),
     Text(account.department),
     Text(account.position),

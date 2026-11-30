@@ -292,7 +292,7 @@ class _DepartmentDirectoryDialogState
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final department = state.departments[index];
-                    final members = state.accounts
+                    final members = state.leaveManagementAccounts
                         .where((account) => account.department == department)
                         .toList();
                     return Container(
