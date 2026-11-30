@@ -26,7 +26,15 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
           !await api.verifyAdminOtp(otp)) {
         return false;
       }
-      await reloadRemoteState(adminMode: true);
+      setApprovalDashboardState(
+        this,
+        (value) => value.copyWith(adminMode: true),
+      );
+      unawaited(
+        reloadRemoteState(adminMode: true).catchError((error) {
+          debugPrint('관리자 데이터 새로고침 실패: $error');
+        }),
+      );
       try {
         await rememberAdminModeForRefresh(current.currentUser!.id);
       } catch (error) {
