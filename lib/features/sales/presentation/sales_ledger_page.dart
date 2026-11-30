@@ -1533,15 +1533,76 @@ class _LedgerCreateDialogState extends State<_LedgerCreateDialog> {
     children: [
       Text(label),
       Autocomplete<String>(
-        optionsBuilder: (value) => options.where(
-          (item) => item.toLowerCase().contains(value.text.toLowerCase()),
-        ),
+        optionsBuilder: (value) {
+          final query = value.text.trim().toLowerCase();
+          if (query.isEmpty) return const Iterable<String>.empty();
+          return options.where((item) => item.toLowerCase().contains(query));
+        },
         onSelected: (value) => controller.text = value,
+        optionsViewBuilder: (context, onSelected, foundOptions) => Align(
+          alignment: Alignment.topLeft,
+          child: Material(
+            color: TheWeColor.white,
+            elevation: 12,
+            shadowColor: TheWeColor.black900.withValues(alpha: .18),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: TheWeColor.blue200.withValues(alpha: .7)),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 340),
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                shrinkWrap: true,
+                itemCount: foundOptions.length,
+                itemBuilder: (context, index) {
+                  final option = foundOptions.elementAt(index);
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(9),
+                    onTap: () => onSelected(option),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      child: Text(
+                        option,
+                        style: TheWeTextStyle.body.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: TheWeColor.black900,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
         fieldViewBuilder: (context, textController, focusNode, onSubmitted) =>
             TextField(
               controller: textController,
               focusNode: focusNode,
               onChanged: (value) => controller.text = value,
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: TheWeColor.white,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                constraints: const BoxConstraints(minHeight: 48, maxHeight: 48),
+                enabledBorder: OutlineInputBorder(
+                  borderSide: BorderSide(
+                    color: TheWeColor.blue200.withValues(alpha: .8),
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderSide: const BorderSide(
+                    color: TheWeColor.blue300,
+                    width: 1.4,
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
             ),
       ),
     ],
