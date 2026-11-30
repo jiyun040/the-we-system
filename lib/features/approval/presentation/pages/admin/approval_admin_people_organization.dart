@@ -1262,7 +1262,7 @@ class AdminOrganizationManagement extends ConsumerWidget {
                 final department = entry.value;
                 final protectsHeadcount = department == '대표이사';
                 final members =
-                    state.accounts
+                    state.leaveManagementAccounts
                         .where((account) => account.department == department)
                         .toList()
                       ..sort(compareEmployeeOrganizationOrder);

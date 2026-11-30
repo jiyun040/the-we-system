@@ -65,7 +65,7 @@ Future<void> showAdminLeaveRequestDirectory(
                         separatorBuilder: (_, _) => const SizedBox(height: 10),
                         itemBuilder: (context, index) {
                           final request = requests[index];
-                          final employee = state.accounts
+                          final employee = state.leaveManagementAccounts
                               .where((account) => account.id == request.userId)
                               .firstOrNull;
                           return _LeaveRequestDirectoryCard(
@@ -87,7 +87,7 @@ Future<void> showAdminLeaveRequestDirectory(
                           columnFlexes: const [1.2, 1.5, 1.1, 2.4, .7, 2.2],
                           minWidth: mobile ? 820 : 860,
                           rows: requests.map((request) {
-                            final employee = state.accounts
+                            final employee = state.leaveManagementAccounts
                                 .where(
                                   (account) => account.id == request.userId,
                                 )
