@@ -534,6 +534,10 @@ class AdminEmployeeManagement extends ConsumerWidget {
             if (account.isRetired)
               TextButton(
                 key: const ValueKey('employee-rehire-button'),
+                style: TextButton.styleFrom(
+                  foregroundColor: TheWeColor.blue300,
+                  backgroundColor: TheWeColor.blue300.withValues(alpha: .10),
+                ),
                 onPressed: () => _rehireEmployee(context, ref, account),
                 child: const Text('재입사'),
               )
