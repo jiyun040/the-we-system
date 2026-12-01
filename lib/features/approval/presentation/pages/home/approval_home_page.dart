@@ -204,7 +204,7 @@ class _ApprovalHomePageState extends ConsumerState<ApprovalHomePage> {
     final userId = approvalState.currentUser?.id;
     if (userId == null) return;
     final notices =
-        approvalState.notices.where((notice) => !notice.isDraft).toList()
+        approvalState.notices.where((notice) => !notice.isDraft && notice.isPublished).toList()
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     if (notices.isEmpty) return;
 

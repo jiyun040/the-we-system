@@ -17,6 +17,7 @@ class PortalNotice {
     required this.updatedAt,
     this.isPinned = false,
     this.isDraft = false,
+    this.isPublished = true,
     this.draftExpiresAt,
     this.attachments = const [],
   });
@@ -29,6 +30,7 @@ class PortalNotice {
   final String updatedAt;
   final bool isPinned;
   final bool isDraft;
+  final bool isPublished;
   final String? draftExpiresAt;
   final List<PortalNoticeAttachment> attachments;
 }
