@@ -666,7 +666,8 @@ PortalNotice _notice(Map<String, dynamic> data) => PortalNotice(
   updatedAt: data['updatedAt']?.toString() ?? '',
   isPinned: data['isPinned'] == true,
   isDraft: data['isDraft'] == true,
-  isPublished: data['isPublished'] != false,
+  isPublished: data['isPublished'] == true ||
+      (data['isPublished'] == null && data['draftExpiresAt'] != null),
   draftExpiresAt: data['draftExpiresAt']?.toString(),
   attachments: _list(data['attachments']).map((item) {
     final entry = _map(item);

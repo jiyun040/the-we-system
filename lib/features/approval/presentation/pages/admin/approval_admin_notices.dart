@@ -93,7 +93,7 @@ class AdminNoticeManagement extends ConsumerWidget {
                                   style: TheWeTextStyle.subtitle,
                                 ),
                                 const SizedBox(height: 8),
-                                if (notice.isDraft)
+                                if (notice.isDraft && notice.isPublished)
                                   Text(
                                     '임시저장 · ${_noticeDate(notice.draftExpiresAt ?? '')} 자동 폐기',
                                     style: TheWeTextStyle.caption.copyWith(
@@ -130,7 +130,7 @@ class AdminNoticeManagement extends ConsumerWidget {
                           TextButton(
                             key: ValueKey('admin-notice-publish-${notice.id}'),
                             onPressed: () => _toggleNoticePublished(context, ref, notice),
-                            child: Text(notice.isDraft ? '개시' : '미개시'),
+                            child: Text(notice.isDraft && notice.isPublished ? '개시' : '미개시'),
                           ),
                           IconButton(
                             key: ValueKey('admin-notice-delete-${notice.id}'),
