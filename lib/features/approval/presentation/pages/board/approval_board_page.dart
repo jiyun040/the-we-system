@@ -275,36 +275,54 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                       ChoiceChip(
                         label: const Text('직원별'),
                         selected: targetMode == 'employee',
-                        onSelected: (_) =>
-                            update(() {
-                              targetMode = 'employee';
-                              roomId = null;
-                              department = '';
-                            }),
+                        onSelected: (_) => update(() {
+                          targetMode = 'employee';
+                          roomId = null;
+                          department = '';
+                        }),
                       ),
                     ],
                   ),
                   if (targetMode == 'employee') ...[
                     const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        for (final account
-                            in (state?.accounts ?? const []).where(
-                              (a) => !a.isRetired && !a.isSystemAdministrator,
-                            ))
-                          FilterChip(
-                            label: Text(account.name),
-                            selected: selectedUserIds.contains(account.id),
-                            onSelected: (value) => update(() {
-                              value
-                                  ? selectedUserIds.add(account.id)
-                                  : selectedUserIds.remove(account.id);
-                            }),
-                          ),
-                      ],
+                    TheWeDropdown<String>(
+                      value: null,
+                      items: (state?.accounts ?? const [])
+                          .where(
+                            (a) =>
+                                !a.isRetired &&
+                                !a.isSystemAdministrator &&
+                                !selectedUserIds.contains(a.id),
+                          )
+                          .map((a) => a.id)
+                          .toList(),
+                      labelText: '직원 선택',
+                      hintText: '직원을 선택하세요',
+                      labelBuilder: (id) => (state?.accounts ?? const [])
+                          .firstWhere((a) => a.id == id)
+                          .name,
+                      onChanged: (id) {
+                        if (id != null) update(() => selectedUserIds.add(id));
+                      },
                     ),
+                    if (selectedUserIds.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          for (final account
+                              in (state?.accounts ?? const []).where(
+                                (a) => selectedUserIds.contains(a.id),
+                              ))
+                            InputChip(
+                              label: Text(account.name),
+                              onDeleted: () => update(
+                                () => selectedUserIds.remove(account.id),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                   const SizedBox(height: 12),
                   if (targetMode == 'department') ...[
@@ -337,6 +355,7 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                             }),
                     ),
                   ],
+                  const SizedBox(height: 24),
                   TextField(
                     controller: title,
                     maxLength: 200,
