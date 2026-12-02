@@ -607,13 +607,18 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(approvalDashboardControllerProvider).asData?.value;
+    final currentUserId = state?.currentUser?.id;
     final visible = posts
         .where(
           (post) =>
               (post['department']?.toString() ?? '') == selectedDepartment,
         )
         .where(
-          (post) => !onlyMyPosts || post['authorId'] == state?.currentUser?.id,
+          (post) => !onlyMyPosts ||
+              post['authorId'] == currentUserId ||
+              ((post['userIds'] as List<dynamic>?) ?? const [])
+                  .map((id) => id.toString())
+                  .contains(currentUserId),
         )
         .toList();
     final mobile = MediaQuery.sizeOf(context).width < 700;
