@@ -259,35 +259,6 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TheWeDropdown<String>(
-                    value: roomId == null ? department : 'room:$roomId',
-                    items: [
-                      '',
-                      ...?state?.departments,
-                      ...rooms.map((room) => 'room:${room['id']}'),
-                    ],
-                    labelText: '게시판',
-                    labelBuilder: (value) {
-                      if (value.isEmpty) return '전체게시판';
-                      if (value.startsWith('room:')) {
-                        final id = value.substring(5);
-                        return '방 · ${rooms.firstWhere((room) => room['id'].toString() == id)['name']}';
-                      }
-                      return '$value 게시판';
-                    },
-                    onChanged: saving
-                        ? (_) {}
-                        : (value) => update(() {
-                            if ((value ?? '').startsWith('room:')) {
-                              roomId = value!.substring(5);
-                              department = '';
-                            } else {
-                              roomId = null;
-                              department = value ?? '';
-                            }
-                          }),
-                  ),
-                  const SizedBox(height: 12),
                   const Text('게시 대상'),
                   const SizedBox(height: 8),
                   Wrap(
@@ -305,7 +276,11 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                         label: const Text('직원별'),
                         selected: targetMode == 'employee',
                         onSelected: (_) =>
-                            update(() => targetMode = 'employee'),
+                            update(() {
+                              targetMode = 'employee';
+                              roomId = null;
+                              department = '';
+                            }),
                       ),
                     ],
                   ),
@@ -332,6 +307,36 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                     ),
                   ],
                   const SizedBox(height: 12),
+                  if (targetMode == 'department') ...[
+                    TheWeDropdown<String>(
+                      value: roomId == null ? department : 'room:$roomId',
+                      items: [
+                        '',
+                        ...?state?.departments,
+                        ...rooms.map((room) => 'room:${room['id']}'),
+                      ],
+                      labelText: '게시판',
+                      labelBuilder: (value) {
+                        if (value.isEmpty) return '전체게시판';
+                        if (value.startsWith('room:')) {
+                          final id = value.substring(5);
+                          return '방 · ${rooms.firstWhere((room) => room['id'].toString() == id)['name']}';
+                        }
+                        return '$value 게시판';
+                      },
+                      onChanged: saving
+                          ? (_) {}
+                          : (value) => update(() {
+                              if ((value ?? '').startsWith('room:')) {
+                                roomId = value!.substring(5);
+                                department = '';
+                              } else {
+                                roomId = null;
+                                department = value ?? '';
+                              }
+                            }),
+                    ),
+                  ],
                   TextField(
                     controller: title,
                     maxLength: 200,
@@ -614,7 +619,8 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
               (post['department']?.toString() ?? '') == selectedDepartment,
         )
         .where(
-          (post) => !onlyMyPosts ||
+          (post) =>
+              !onlyMyPosts ||
               post['authorId'] == currentUserId ||
               ((post['userIds'] as List<dynamic>?) ?? const [])
                   .map((id) => id.toString())
