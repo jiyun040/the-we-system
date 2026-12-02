@@ -11,9 +11,10 @@ class ApprovalHomeOverview extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final accountCount = state.accounts.length;
+    final activeAccounts = state.accounts.where((item) => !item.isRetired);
+    final accountCount = activeAccounts.length;
     final now = DateTime.now();
-    final joinerCount = state.accounts.where((item) {
+    final joinerCount = activeAccounts.where((item) {
       final hiredAt = DateTime.tryParse(item.hireDate);
       return hiredAt != null &&
           hiredAt.year == now.year &&
@@ -28,21 +29,6 @@ class ApprovalHomeOverview extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('인력 현황', style: TheWeTextStyle.title),
-              const SizedBox(height: 18),
-              Wrap(
-                spacing: 14,
-                runSpacing: 8,
-                children: [
-                  ApprovalHeadcountLegend(
-                    label: '총 인원',
-                    color: TheWeColor.green,
-                  ),
-                  ApprovalHeadcountLegend(
-                    label: '입사자',
-                    color: TheWeColor.blue300,
-                  ),
-                ],
-              ),
               const SizedBox(height: 18),
               ApprovalHomeTrendChart(
                 totalCount: accountCount,

@@ -1,26 +1,5 @@
 import 'approval_home_dependencies.dart';
 
-class ApprovalHeadcountLegend extends StatelessWidget {
-  const ApprovalHeadcountLegend({
-    super.key,
-    required this.label,
-    required this.color,
-  });
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(Icons.circle, size: 10, color: color),
-      const SizedBox(width: 6),
-      Text(label, style: TheWeTextStyle.caption),
-    ],
-  );
-}
-
 class ApprovalHomeTrendChart extends StatelessWidget {
   const ApprovalHomeTrendChart({
     super.key,
