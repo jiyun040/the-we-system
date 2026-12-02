@@ -666,8 +666,9 @@ PortalNotice _notice(Map<String, dynamic> data) => PortalNotice(
   updatedAt: data['updatedAt']?.toString() ?? '',
   isPinned: data['isPinned'] == true,
   isDraft: data['isDraft'] == true,
-  isPublished: data['isPublished'] == true ||
-      (data['isPublished'] == null && data['draftExpiresAt'] != null),
+  // Older notices did not store isPublished. They were published unless
+  // explicitly marked as drafts, so keep them visible on the home screen.
+  isPublished: data['isPublished'] != false && data['isDraft'] != true,
   draftExpiresAt: data['draftExpiresAt']?.toString(),
   attachments: _list(data['attachments']).map((item) {
     final entry = _map(item);
