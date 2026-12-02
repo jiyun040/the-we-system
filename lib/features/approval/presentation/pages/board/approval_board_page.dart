@@ -20,7 +20,12 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ApprovalBoardPage extends ConsumerStatefulWidget {
-  const ApprovalBoardPage({super.key, this.initialDepartment, this.initialRoomId, this.initialPostId});
+  const ApprovalBoardPage({
+    super.key,
+    this.initialDepartment,
+    this.initialRoomId,
+    this.initialPostId,
+  });
   final String? initialDepartment;
   final String? initialRoomId;
   final String? initialPostId;
@@ -78,13 +83,17 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
             '/board/posts',
             queryParameters: {'roomId': roomId},
           );
-          final candidates = (roomPosts.data?['posts'] as List<dynamic>? ?? const [])
-              .whereType<Map>()
-              .map((post) => Map<String, dynamic>.from(post));
+          final candidates =
+              (roomPosts.data?['posts'] as List<dynamic>? ?? const [])
+                  .whereType<Map>()
+                  .map((post) => Map<String, dynamic>.from(post));
           for (final post in candidates) {
             final postId = post['id']?.toString();
-            if (postId == null || prefs.getString('board-room-$roomId') == postId) continue;
-            if (newest == null || _createdAt(post).isAfter(_createdAt(newest))) {
+            if (postId == null ||
+                prefs.getString('board-room-$roomId') == postId)
+              continue;
+            if (newest == null ||
+                _createdAt(post).isAfter(_createdAt(newest))) {
               newest = post;
               newestRoomId = roomId;
             }
@@ -137,7 +146,9 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
           }
         }
         if (target != null && mounted) {
-          WidgetsBinding.instance.addPostFrameCallback((_) => _openPostDetail(target!));
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _openPostDetail(target!),
+          );
         }
       }
     } catch (_) {
@@ -164,10 +175,7 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
             const SizedBox(height: 18),
             const TheWeModalAlertIcon(),
             const SizedBox(height: 14),
-            Text(
-              '“$roomName” 방을 볼 권한이 없습니다.',
-              style: TheWeTextStyle.subtitle,
-            ),
+            Text('“$roomName” 방을 볼 권한이 없습니다.', style: TheWeTextStyle.subtitle),
             const SizedBox(height: 8),
             Text(
               '소속 부서 방이 아니거나 관리자가 권한을 부여하지 않은 방입니다.',
@@ -198,6 +206,13 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
     );
     var department = post?['department']?.toString() ?? selectedDepartment;
     var roomId = post?['roomId']?.toString();
+    var targetMode = (post?['userIds'] as List<dynamic>?)?.isNotEmpty == true
+        ? 'employee'
+        : 'department';
+    final selectedUserIds = <String>{
+      for (final id in (post?['userIds'] as List<dynamic>? ?? const []))
+        id.toString(),
+    };
     var files = (post?['attachments'] as List<dynamic>? ?? const [])
         .whereType<Map>()
         .map(
@@ -272,6 +287,50 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                             }
                           }),
                   ),
+                  const SizedBox(height: 12),
+                  const Text('게시 대상'),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('부서별'),
+                        selected: targetMode == 'department',
+                        onSelected: (_) => update(() {
+                          targetMode = 'department';
+                          selectedUserIds.clear();
+                        }),
+                      ),
+                      ChoiceChip(
+                        label: const Text('직원별'),
+                        selected: targetMode == 'employee',
+                        onSelected: (_) =>
+                            update(() => targetMode = 'employee'),
+                      ),
+                    ],
+                  ),
+                  if (targetMode == 'employee') ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        for (final account
+                            in (state?.accounts ?? const []).where(
+                              (a) => !a.isRetired && !a.isSystemAdministrator,
+                            ))
+                          FilterChip(
+                            label: Text(account.name),
+                            selected: selectedUserIds.contains(account.id),
+                            onSelected: (value) => update(() {
+                              value
+                                  ? selectedUserIds.add(account.id)
+                                  : selectedUserIds.remove(account.id);
+                            }),
+                          ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   TextField(
                     controller: title,
@@ -408,6 +467,9 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                           'title': title.text.trim(),
                           'content': content.text.trim(),
                           'department': department,
+                          'userIds': targetMode == 'employee'
+                              ? selectedUserIds.toList()
+                              : <String>[],
                           if (roomId != null) 'roomId': roomId,
                           'attachments': files
                               .map((file) => file.toJson())
