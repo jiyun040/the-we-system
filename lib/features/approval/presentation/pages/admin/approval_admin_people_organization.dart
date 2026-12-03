@@ -602,7 +602,7 @@ class _DepartmentAutocompleteField extends StatelessWidget {
       initialValue: TextEditingValue(text: controller.text),
       optionsBuilder: (value) {
         final query = value.text.trim().toLowerCase();
-        final options = departments
+        final options = const ['우리기술 본사', '더우리기술', '현장직']
             .where((department) => department.trim().isNotEmpty)
             .where(
               (department) =>

@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:flutter/services.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -23,7 +23,12 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
   final codes = <String, String>{};
   final groups = const ['전체', '우리기술 본사', '현장직', '더우리기술'];
 
-  int get days => DateTime(year, month + 1, 0).day;
+  int get days => DateTime(year, month + 1, 0).day.clamp(
+    1,
+    DateTime.now().month == month && DateTime.now().year == year
+        ? DateTime.now().day
+        : 31,
+  );
 
   List<EmployeeAccount> get employees => widget.accounts
       .where((e) => group == '전체' || e.department == group)
@@ -61,6 +66,20 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
         if (mounted) setState(() {});
       }
     } catch (_) {}
+  }
+
+  Future<void> _changeFilters({
+    int? nextYear,
+    int? nextMonth,
+    String? nextGroup,
+  }) async {
+    setState(() {
+      if (nextYear != null) year = nextYear;
+      if (nextMonth != null) month = nextMonth;
+      if (nextGroup != null) group = nextGroup;
+      codes.clear();
+    });
+    await load();
   }
 
   Future<void> edit(EmployeeAccount employee, int day) async {
@@ -109,6 +128,12 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
 
   Future<void> exportPdf() async {
     final doc = pw.Document();
+    final font = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/SUIT-Medium.ttf'),
+    );
+    final bold = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/SUIT-Bold.ttf'),
+    );
     final rows = employees
         .map(
           (e) => [
@@ -119,28 +144,43 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
           ],
         )
         .toList();
+    final headers = [
+      '직급',
+      '이름',
+      '분류',
+      ...List.generate(days, (i) => '${i + 1}'),
+    ];
+    final split = (rows.length / 2).ceil();
+    pw.Widget pdfSet(List<List<String>> data, String label) => pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text(label, style: pw.TextStyle(font: bold, fontSize: 10)),
+        pw.SizedBox(height: 4),
+        pw.TableHelper.fromTextArray(
+          headers: headers,
+          data: data,
+          headerStyle: pw.TextStyle(font: bold, fontSize: 7),
+          cellStyle: pw.TextStyle(font: font, fontSize: 7),
+          cellAlignment: pw.Alignment.center,
+        ),
+      ],
+    );
     doc.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a3.landscape,
         build: (_) => pw.Column(
           children: [
-            pw.Text('$month월 근태관리 기록부'),
+            pw.Text('$year년 $month월 근태관리 기록부'),
             pw.SizedBox(height: 10),
-            pw.TableHelper.fromTextArray(
-              headers: [
-                '직급',
-                '이름',
-                '분류',
-                ...List.generate(days, (i) => '${i + 1}'),
-              ],
-              data: rows,
-            ),
+            pdfSet(rows.sublist(0, split), '위 표'),
+            pw.SizedBox(height: 16),
+            pdfSet(rows.sublist(split), '아래 표'),
           ],
         ),
       ),
     );
     await FileSaver.instance.saveFile(
-      name: '근태관리_${year}_$month',
+      name: '${year}_${month}_${group == '전체' ? '' : '${group}_'}근태관리',
       bytes: Uint8List.fromList(await doc.save()),
       fileExtension: 'pdf',
       mimeType: MimeType.pdf,
@@ -154,40 +194,58 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () {
+                final menu = GoRouterState.of(
+                  context,
+                ).uri.queryParameters['menu'];
+                context.goNamed(
+                  AppRouteName.absence,
+                  queryParameters: {
+                    'section': menu == 'management'
+                        ? 'company-status'
+                        : 'my-status',
+                    if (menu == 'management') 'menu': 'management',
+                  },
+                );
+              },
+              icon: const Icon(Icons.arrow_back),
+              label: Text(
+                GoRouterState.of(context).uri.queryParameters['menu'] ==
+                        'management'
+                    ? '근태관리로 돌아가기'
+                    : '근태현황으로 돌아가기',
+              ),
+            ),
+          ),
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
             children: [
-              DropdownButton<int>(
+              TheWeDropdown<int>(
                 value: year,
-                items: [
-                  for (var i = year - 1; i <= year + 1; i++)
-                    DropdownMenuItem(value: i, child: Text('$i년')),
-                ],
+                items: [for (var i = year - 1; i <= year + 1; i++) i],
+                labelBuilder: (v) => '$v년',
                 onChanged: (v) {
-                  if (v != null) setState(() => year = v);
+                  if (v != null) _changeFilters(nextYear: v);
                 },
               ),
-              const SizedBox(width: 12),
-              DropdownButton<int>(
+              TheWeDropdown<int>(
                 value: month,
-                items: [
-                  for (var i = 1; i <= 12; i++)
-                    DropdownMenuItem(value: i, child: Text('$i월')),
-                ],
+                items: [for (var i = 1; i <= 12; i++) i],
+                labelBuilder: (v) => '$v월',
                 onChanged: (v) {
-                  if (v != null) {
-                    setState(() => month = v);
-                    load();
-                  }
+                  if (v != null) _changeFilters(nextMonth: v);
                 },
               ),
-              const SizedBox(width: 12),
-              DropdownButton<String>(
+              TheWeDropdown<String>(
                 value: group,
-                items: groups
-                    .map((g) => DropdownMenuItem(value: g, child: Text(g)))
-                    .toList(),
+                items: groups.map((g) => g).toList(),
+                labelBuilder: (v) => v,
                 onChanged: (v) {
-                  if (v != null) setState(() => group = v);
+                  if (v != null) _changeFilters(nextGroup: v);
                 },
               ),
               const Spacer(),
@@ -199,39 +257,67 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
             ],
           ),
           const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: DataTable(
-              columns: [
-                const DataColumn(label: Text('직급')),
-                const DataColumn(label: Text('이름')),
-                const DataColumn(label: Text('분류')),
-                ...List.generate(
-                  days,
-                  (i) => DataColumn(label: Text('${i + 1}')),
-                ),
-              ],
-              rows: employees
-                  .map(
-                    (e) => DataRow(
-                      cells: [
-                        DataCell(Text(e.position)),
-                        DataCell(Text(e.name)),
-                        DataCell(Text(e.department)),
+          Builder(
+            builder: (context) {
+              final split = (employees.length / 2).ceil();
+              Widget table(
+                List<EmployeeAccount> subset,
+                String label,
+              ) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: TheWeTextStyle.subtitle),
+                  const SizedBox(height: 6),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: DataTable(
+                      columns: [
+                        const DataColumn(label: Text('직급')),
+                        const DataColumn(label: Text('이름')),
+                        const DataColumn(label: Text('분류')),
                         ...List.generate(
                           days,
-                          (i) => DataCell(
-                            InkWell(
-                              onTap: () => edit(e, i + 1),
-                              child: Text(codes[key(e.id, i + 1)] ?? '사'),
+                          (i) => DataColumn(
+                            label: Text(
+                              '${i + 1}\n${['월', '화', '수', '목', '금', '토', '일'][DateTime(year, month, i + 1).weekday - 1]}',
                             ),
                           ),
                         ),
                       ],
+                      rows: subset
+                          .map(
+                            (e) => DataRow(
+                              cells: [
+                                DataCell(Text(e.position)),
+                                DataCell(Text(e.name)),
+                                DataCell(Text(e.department)),
+                                ...List.generate(
+                                  days,
+                                  (i) => DataCell(
+                                    InkWell(
+                                      onTap: () => edit(e, i + 1),
+                                      child: Text(
+                                        codes[key(e.id, i + 1)] ?? '사',
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                          .toList(),
                     ),
-                  )
-                  .toList(),
-            ),
+                  ),
+                ],
+              );
+              return Column(
+                children: [
+                  table(employees.sublist(0, split), '위 표'),
+                  const SizedBox(height: 18),
+                  table(employees.sublist(split), '아래 표'),
+                ],
+              );
+            },
           ),
         ],
       ),

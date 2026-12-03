@@ -172,18 +172,6 @@ class AdminDashboard extends ConsumerWidget {
               : TheWeTextStyle.title,
         ),
         const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerRight,
-          child: OutlinedButton.icon(
-            icon: const Icon(Icons.calendar_month_outlined),
-            label: const Text('월간 근태관리 기록부'),
-            onPressed: () => context.goNamed(
-              AppRouteName.absence,
-              queryParameters: const {'section': 'company-status', 'menu': 'management'},
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
         if (pendingLeaves.isEmpty)
           Container(
             width: double.infinity,
@@ -269,6 +257,21 @@ class AdminDashboard extends ConsumerWidget {
               ];
             }).toList(),
           ),
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerRight,
+          child: OutlinedButton.icon(
+            icon: const Icon(Icons.calendar_month_outlined),
+            label: const Text('월간 근태관리 기록부'),
+            onPressed: () => context.goNamed(
+              AppRouteName.absence,
+              queryParameters: const {
+                'section': 'company-status',
+                'menu': 'management',
+              },
+            ),
+          ),
+        ),
       ],
     );
   }
