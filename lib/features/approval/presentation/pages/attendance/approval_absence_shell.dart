@@ -7,6 +7,7 @@ import 'approval_absence_company_table.dart';
 import 'approval_absence_leave_policy.dart';
 import 'approval_absence_leave_status.dart';
 import 'approval_absence_management.dart';
+import 'approval_monthly_attendance.dart';
 import 'approval_absence_my_status.dart';
 import 'approval_absence_request_dialogs.dart';
 import 'approval_absence_seed.dart';
@@ -486,9 +487,7 @@ class _AttendanceSectionContent extends StatelessWidget {
         onChangeView: onChangeView,
         onOpenRequest: onOpenRequest,
       ),
-      AttendanceSection.companyStatus => ApprovalCompanyAttendanceSection(
-        rows: companyRows,
-      ),
+      AttendanceSection.companyStatus => ApprovalMonthlyAttendanceSection(accounts: accounts),
       AttendanceSection.workGroup => const ApprovalWorkGroupManagementSection(),
       AttendanceSection.compensatoryLeave =>
         const ApprovalCompensatoryLeaveSection(),
