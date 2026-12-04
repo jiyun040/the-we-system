@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_selector/file_selector.dart';
@@ -240,13 +241,12 @@ class _ApprovalDraftPageState extends ConsumerState<ApprovalDraftPage> {
                               selectedFormId: currentFormId,
                               onFormSelected: selectForm,
                             )
-                          : SizedBox(
-                              width: 320,
-                              child: ApprovalFormCatalog(
-                                templates: availableTemplates,
-                                selectedFormId: currentFormId,
-                                onFormSelected: selectForm,
-                              ),
+                          : ResizableFormCatalogPanel(
+                              templates: availableTemplates,
+                              selectedFormId: currentFormId,
+                              onFormSelected: selectForm,
+                              initialWidth: 320,
+                              maxWidth: math.min(480, constraints.maxWidth - 440),
                             );
                       final sheet = SingleChildScrollView(
                         padding: EdgeInsets.all(isNarrow ? 16 : 28),
@@ -351,10 +351,6 @@ class _ApprovalDraftPageState extends ConsumerState<ApprovalDraftPage> {
                       return Row(
                         children: [
                           catalog,
-                          VerticalDivider(
-                            width: 1,
-                            color: TheWeColor.black300.withValues(alpha: 0.35),
-                          ),
                           Expanded(
                             child: Column(
                               children: [

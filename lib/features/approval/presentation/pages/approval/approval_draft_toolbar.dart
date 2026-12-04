@@ -1,3 +1,5 @@
+import 'package:flutter/gestures.dart';
+
 import 'approval_draft_dependencies.dart';
 
 class ApprovalDraftToolbar extends StatelessWidget {
@@ -190,12 +192,14 @@ class _ResizableFormCatalogPanelState extends State<ResizableFormCatalogPanel> {
   }
 
   void _handleDragUpdate(DragUpdateDetails details) {
-    setState(() {
-      _width = (_width + details.delta.dx).clamp(
-        widget.minWidth,
-        widget.maxWidth,
-      );
-    });
+    final width = _width.clamp(widget.minWidth, widget.maxWidth);
+    final nextWidth = (width + details.delta.dx).clamp(
+      widget.minWidth,
+      widget.maxWidth,
+    );
+    if (nextWidth != width) {
+      setState(() => _width = nextWidth);
+    }
   }
 
   @override
@@ -204,9 +208,10 @@ class _ResizableFormCatalogPanelState extends State<ResizableFormCatalogPanel> {
 
     return Row(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          width: _width,
+          width: _width.clamp(widget.minWidth, widget.maxWidth),
           child: ApprovalFormCatalog(
             templates: widget.templates,
             selectedFormId: widget.selectedFormId,
@@ -219,6 +224,7 @@ class _ResizableFormCatalogPanelState extends State<ResizableFormCatalogPanel> {
           onExit: (_) => setState(() => _isHovering = false),
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
+            dragStartBehavior: DragStartBehavior.down,
             onHorizontalDragStart: (_) => setState(() => _isDragging = true),
             onHorizontalDragUpdate: _handleDragUpdate,
             onHorizontalDragEnd: (_) => setState(() => _isDragging = false),

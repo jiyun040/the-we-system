@@ -153,4 +153,69 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('기안 양식 목록의 너비를 데스크톱에서 조절할 수 있다', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 1100);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          approvalDashboardControllerProvider.overrideWith(
+            () => _ApprovalLineTestController(_state()),
+          ),
+        ],
+        child: const MaterialApp(
+          home: ApprovalDraftPage(selectedFormId: 'line-form'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final catalogFinder = find.byType(ApprovalFormCatalog);
+    final resizeHandleFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is MouseRegion &&
+          widget.cursor == SystemMouseCursors.resizeColumn,
+    );
+
+    expect(catalogFinder, findsOneWidget);
+    expect(resizeHandleFinder, findsOneWidget);
+    expect(tester.getSize(catalogFinder).width, 320);
+
+    await tester.dragFrom(
+      tester.getRect(resizeHandleFinder).center,
+      const Offset(300, 0),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(catalogFinder).width, 480);
+
+    await tester.dragFrom(
+      tester.getRect(resizeHandleFinder).center,
+      const Offset(-400, 0),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(catalogFinder).width, 220);
+
+    tester.view.physicalSize = const Size(800, 1100);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(catalogFinder).width, 360);
+
+    await tester.dragFrom(
+      tester.getRect(resizeHandleFinder).center,
+      const Offset(-40, 0),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(catalogFinder).width, 320);
+
+    tester.view.physicalSize = const Size(640, 1100);
+    await tester.pumpAndSettle();
+    expect(find.byType(ApprovalCompactFormSelector), findsOneWidget);
+    expect(find.byType(ApprovalFormCatalog), findsNothing);
+  });
 }
