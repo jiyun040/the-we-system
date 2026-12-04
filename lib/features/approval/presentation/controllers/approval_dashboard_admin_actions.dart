@@ -157,6 +157,7 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
   String? updateEmployee({
     required String userId,
     required String department,
+    String affiliation = '',
     required String position,
     required String hireDate,
     String? id,
@@ -176,6 +177,7 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
     final normalizedId = (id ?? account.id).trim();
     final normalizedName = (name ?? account.name).trim();
     final normalizedDepartment = department.trim();
+    final normalizedAffiliation = affiliation.trim();
     final normalizedPosition = position.trim();
     final normalizedHireDate = hireDate.trim();
     if ([
@@ -232,6 +234,7 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
           id: normalizedId,
           name: normalizedName,
           department: normalizedDepartment,
+          affiliation: normalizedAffiliation,
           position: normalizedPosition,
           hireDate: normalizedHireDate,
           password: password?.trim().isEmpty == true ? null : password?.trim(),
@@ -350,6 +353,7 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
         'id': normalizedId,
         'name': normalizedName,
         'department': normalizedDepartment,
+        'affiliation': normalizedAffiliation,
         'position': normalizedPosition,
         'hireDate': normalizedHireDate,
         if (password?.trim().isNotEmpty == true) 'password': password!.trim(),
@@ -389,19 +393,34 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
   }) {
     final current = currentDashboardState;
     if (current == null) return '직원 정보를 불러오지 못했습니다.';
-    final account = current.accounts.where((item) => item.id == userId).firstOrNull;
+    final account = current.accounts
+        .where((item) => item.id == userId)
+        .firstOrNull;
     if (account == null) return '퇴사 처리할 직원을 찾지 못했습니다.';
-    if (DateTime.tryParse(retiredAt) == null) return '퇴사일을 YYYY-MM-DD 형식으로 입력해 주세요.';
+    if (DateTime.tryParse(retiredAt) == null)
+      return '퇴사일을 YYYY-MM-DD 형식으로 입력해 주세요.';
     if (reason.trim().isEmpty) return '퇴사 사유를 입력해 주세요.';
-    setApprovalDashboardState(this, (value) => value.copyWith(
-      accounts: value.accounts.map((item) => item.id == userId
-          ? item.copyWith(retiredAt: retiredAt.trim(), retirementReason: reason.trim())
-          : item).toList(),
-    ));
-    syncRemote(() => api.updateEmployee(userId, {
-      'retiredAt': retiredAt.trim(),
-      'retirementReason': reason.trim(),
-    }));
+    setApprovalDashboardState(
+      this,
+      (value) => value.copyWith(
+        accounts: value.accounts
+            .map(
+              (item) => item.id == userId
+                  ? item.copyWith(
+                      retiredAt: retiredAt.trim(),
+                      retirementReason: reason.trim(),
+                    )
+                  : item,
+            )
+            .toList(),
+      ),
+    );
+    syncRemote(
+      () => api.updateEmployee(userId, {
+        'retiredAt': retiredAt.trim(),
+        'retirementReason': reason.trim(),
+      }),
+    );
     return null;
   }
 
@@ -411,15 +430,29 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
     required String reason,
   }) async {
     final current = currentDashboardState;
-    final account = current?.accounts.where((item) => item.id == userId).firstOrNull;
+    final account = current?.accounts
+        .where((item) => item.id == userId)
+        .firstOrNull;
     if (account == null) return '재입사 처리할 직원을 찾지 못했습니다.';
     if (reason.trim().isEmpty) return '재입사 사유를 입력해 주세요.';
-    if (DateTime.tryParse(hireDate) == null) return '재입사일을 YYYY-MM-DD 형식으로 입력해 주세요.';
-    setApprovalDashboardState(this, (value) => value.copyWith(
-      accounts: value.accounts.map((item) => item.id == userId
-          ? item.copyWith(clearRetirement: true, hireDate: hireDate.trim(), retirementReason: reason.trim())
-          : item).toList(),
-    ));
+    if (DateTime.tryParse(hireDate) == null)
+      return '재입사일을 YYYY-MM-DD 형식으로 입력해 주세요.';
+    setApprovalDashboardState(
+      this,
+      (value) => value.copyWith(
+        accounts: value.accounts
+            .map(
+              (item) => item.id == userId
+                  ? item.copyWith(
+                      clearRetirement: true,
+                      hireDate: hireDate.trim(),
+                      retirementReason: reason.trim(),
+                    )
+                  : item,
+            )
+            .toList(),
+      ),
+    );
     try {
       await api.updateEmployee(userId, {
         'retiredAt': null,
@@ -438,6 +471,7 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
     required String password,
     required String name,
     required String department,
+    String affiliation = '',
     required String position,
     required String hireDate,
     required bool isAdmin,
@@ -482,6 +516,7 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
       password: password.trim(),
       name: name.trim(),
       department: department.trim(),
+      affiliation: affiliation.trim(),
       position: position.trim(),
       hireDate: isIntern ? '' : hireDate.trim(),
       isAdmin: false,
@@ -500,6 +535,7 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
         'password': password.trim(),
         'name': name.trim(),
         'department': department.trim(),
+        'affiliation': affiliation.trim(),
         'position': position.trim(),
         'hireDate': isIntern ? '' : hireDate.trim(),
         'annualLeaveDays': annualDays,

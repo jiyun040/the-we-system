@@ -61,6 +61,7 @@ class EmployeeAccount {
     required this.password,
     required this.name,
     required this.department,
+    this.affiliation = '',
     required this.position,
     this.hireDate = '2024-01-15',
     this.isAdmin = false,
@@ -76,6 +77,7 @@ class EmployeeAccount {
   final String password;
   final String name;
   final String department;
+  final String affiliation;
   final String position;
   final String hireDate;
   final bool isAdmin;
@@ -116,6 +118,7 @@ class EmployeeAccount {
     String? password,
     String? name,
     String? department,
+    String? affiliation,
     String? position,
     String? hireDate,
     bool? isAdmin,
@@ -132,6 +135,7 @@ class EmployeeAccount {
       password: password ?? this.password,
       name: name ?? this.name,
       department: department ?? this.department,
+      affiliation: affiliation ?? this.affiliation,
       position: position ?? this.position,
       hireDate: hireDate ?? this.hireDate,
       isAdmin: isAdmin ?? this.isAdmin,

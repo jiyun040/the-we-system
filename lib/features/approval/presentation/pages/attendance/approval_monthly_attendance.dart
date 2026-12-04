@@ -31,7 +31,7 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
   );
 
   List<EmployeeAccount> get employees => widget.accounts
-      .where((e) => group == '전체' || e.department == group)
+      .where((e) => group == '전체' || e.affiliation == group)
       .toList();
 
   String key(String id, int day) => '$id-$day';
@@ -47,9 +47,9 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
       final response = await ref
           .read(dioProvider)
           .get(
-            '/attendance/monthly',
-            queryParameters: {'year': year, 'month': month, 'group': group},
-          );
+        '/attendance/monthly',
+        queryParameters: {'year': year, 'month': month, 'group': group},
+      );
       final body = response.data;
       final records = body is Map ? body['records'] : body;
       if (records is List) {
@@ -114,15 +114,15 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
       await ref
           .read(dioProvider)
           .put(
-            '/attendance/monthly',
-            data: {
-              'year': year,
-              'month': month,
-              'employeeId': employee.id,
-              'day': day,
-              'code': value,
-            },
-          );
+        '/attendance/monthly',
+        data: {
+          'year': year,
+          'month': month,
+          'employeeId': employee.id,
+          'day': day,
+          'code': value,
+        },
+      );
     } catch (_) {}
   }
 
@@ -137,12 +137,12 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
     final rows = employees
         .map(
           (e) => [
-            e.position,
-            e.name,
-            e.department,
-            ...List.generate(days, (i) => codes[key(e.id, i + 1)] ?? '사'),
-          ],
-        )
+        e.position,
+        e.name,
+        e.department,
+        ...List.generate(days, (i) => codes[key(e.id, i + 1)] ?? '사'),
+      ],
+    )
         .toList();
     final headers = [
       '직급',
@@ -214,15 +214,14 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
               icon: const Icon(Icons.arrow_back),
               label: Text(
                 GoRouterState.of(context).uri.queryParameters['menu'] ==
-                        'management'
+                    'management'
                     ? '근태관리로 돌아가기'
                     : '근태현황으로 돌아가기',
               ),
             ),
           ),
-          Wrap(
-            spacing: 12,
-            runSpacing: 10,
+          const SizedBox(height: 8),
+          Row(
             children: [
               TheWeDropdown<int>(
                 value: year,
@@ -261,9 +260,9 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
             builder: (context) {
               final split = (employees.length / 2).ceil();
               Widget table(
-                List<EmployeeAccount> subset,
-                String label,
-              ) => Column(
+                  List<EmployeeAccount> subset,
+                  String label,
+                  ) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(label, style: TheWeTextStyle.subtitle),
@@ -277,7 +276,7 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
                         const DataColumn(label: Text('분류')),
                         ...List.generate(
                           days,
-                          (i) => DataColumn(
+                              (i) => DataColumn(
                             label: Text(
                               '${i + 1}\n${['월', '화', '수', '목', '금', '토', '일'][DateTime(year, month, i + 1).weekday - 1]}',
                             ),
@@ -287,24 +286,30 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
                       rows: subset
                           .map(
                             (e) => DataRow(
-                              cells: [
-                                DataCell(Text(e.position)),
-                                DataCell(Text(e.name)),
-                                DataCell(Text(e.department)),
-                                ...List.generate(
-                                  days,
+                          cells: [
+                            DataCell(Text(e.position)),
+                            DataCell(Text(e.name)),
+                            DataCell(
+                              Text(
+                                e.affiliation.isEmpty
+                                    ? e.department
+                                    : e.affiliation,
+                              ),
+                            ),
+                            ...List.generate(
+                              days,
                                   (i) => DataCell(
-                                    InkWell(
-                                      onTap: () => edit(e, i + 1),
-                                      child: Text(
-                                        codes[key(e.id, i + 1)] ?? '사',
-                                      ),
-                                    ),
+                                InkWell(
+                                  onTap: () => edit(e, i + 1),
+                                  child: Text(
+                                    codes[key(e.id, i + 1)] ?? '사',
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
-                          )
+                          ],
+                        ),
+                      )
                           .toList(),
                     ),
                   ),
@@ -314,7 +319,8 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
                 children: [
                   table(employees.sublist(0, split), '위 표'),
                   const SizedBox(height: 18),
-                  table(employees.sublist(split), '아래 표'),
+                  if (split < employees.length)
+                    table(employees.sublist(split), '아래 표'),
                 ],
               );
             },

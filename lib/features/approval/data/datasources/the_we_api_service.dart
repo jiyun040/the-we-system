@@ -582,6 +582,7 @@ EmployeeAccount _account(Map<String, dynamic> data) => EmployeeAccount(
   password: '',
   name: data['name']?.toString() ?? '',
   department: data['department']?.toString() ?? '',
+  affiliation: data['affiliation']?.toString() ?? '',
   position: data['position']?.toString() ?? '',
   hireDate: data['hireDate']?.toString() ?? '',
   isAdmin:

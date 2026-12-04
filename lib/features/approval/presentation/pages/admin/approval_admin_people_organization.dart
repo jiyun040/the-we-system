@@ -53,6 +53,7 @@ class AdminEmployeeManagement extends ConsumerWidget {
     final password = TextEditingController();
     final name = TextEditingController();
     final department = TextEditingController(text: initialDepartment);
+    final affiliation = TextEditingController();
     final position = TextEditingController();
     final hireDate = TextEditingController(
       text: DateTime.now().toIso8601String().substring(0, 10),
@@ -109,6 +110,8 @@ class AdminEmployeeManagement extends ConsumerWidget {
                     departments: state.departments,
                     readOnly: initialDepartment.isNotEmpty,
                   ),
+                  const SizedBox(height: 10),
+                  _AffiliationField(controller: affiliation),
                   const SizedBox(height: 10),
                   TextField(
                     controller: position,
@@ -188,6 +191,7 @@ class AdminEmployeeManagement extends ConsumerWidget {
                       password: password.text,
                       name: name.text,
                       department: department.text,
+                      affiliation: affiliation.text,
                       position: position.text,
                       hireDate: position.text.trim() == '실습'
                           ? ''
@@ -233,77 +237,84 @@ class AdminEmployeeManagement extends ConsumerWidget {
         builder: (dialogContext, setDialogState) => TheWeModalSurface(
           maxWidth: 540,
           child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TheWeModalHeader(title: '${account.name} 퇴사 처리'),
-            const SizedBox(height: 18),
-            TextField(
-              controller: date,
-              decoration: const InputDecoration(labelText: '퇴사일', hintText: 'YYYY-MM-DD'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: reason,
-              maxLines: 3,
-              decoration: const InputDecoration(labelText: '퇴사 사유'),
-            ),
-            if (errorMessage.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                errorMessage,
-                style: TheWeTextStyle.caption.copyWith(
-                  color: TheWeColor.danger,
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TheWeModalHeader(title: '${account.name} 퇴사 처리'),
+              const SizedBox(height: 18),
+              TextField(
+                controller: date,
+                decoration: const InputDecoration(
+                  labelText: '퇴사일',
+                  hintText: 'YYYY-MM-DD',
                 ),
               ),
-            ],
-            const SizedBox(height: 22),
-            TheWeModalActions(
-              primaryLabel: '퇴사 처리',
-              secondaryLabel: '취소',
-              primaryColor: TheWeColor.danger,
-              onSecondaryPressed: () => Navigator.pop(dialogContext),
-              onPrimaryPressed: () async {
-                final retiredAt = date.text.trim();
-                final retirementReason = reason.text.trim();
-                if (DateTime.tryParse(retiredAt) == null || retirementReason.isEmpty) {
-                  setDialogState(
-                    () => errorMessage = DateTime.tryParse(retiredAt) == null
-                        ? '퇴사일을 YYYY-MM-DD 형식으로 입력해 주세요.'
-                        : '퇴사 사유를 입력해 주세요.',
-                  );
-                  return;
-                }
-                setDialogState(() => errorMessage = '');
-                final confirmed = await showDialog<bool>(
-                  context: dialogContext,
-                  builder: (confirmContext) => TheWeConfirmDialog(
-                    title: '퇴사 처리할까요?',
-                    message: '${account.name}님을 $retiredAt 퇴사 처리합니다.\n사유: $retirementReason',
-                    primaryLabel: '확인',
-                    secondaryLabel: '취소',
-                    primaryColor: TheWeColor.danger,
-                    onPrimaryPressed: () => Navigator.of(confirmContext).pop(true),
-                    onSecondaryPressed: () => Navigator.of(confirmContext).pop(false),
+              const SizedBox(height: 12),
+              TextField(
+                controller: reason,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: '퇴사 사유'),
+              ),
+              if (errorMessage.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  errorMessage,
+                  style: TheWeTextStyle.caption.copyWith(
+                    color: TheWeColor.danger,
                   ),
-                );
-                if (confirmed != true || !dialogContext.mounted) return;
-                final message = ref
-                    .read(approvalDashboardControllerProvider.notifier)
-                    .retireEmployee(
-                      userId: account.id,
-                      retiredAt: retiredAt,
-                      reason: retirementReason,
+                ),
+              ],
+              const SizedBox(height: 22),
+              TheWeModalActions(
+                primaryLabel: '퇴사 처리',
+                secondaryLabel: '취소',
+                primaryColor: TheWeColor.danger,
+                onSecondaryPressed: () => Navigator.pop(dialogContext),
+                onPrimaryPressed: () async {
+                  final retiredAt = date.text.trim();
+                  final retirementReason = reason.text.trim();
+                  if (DateTime.tryParse(retiredAt) == null ||
+                      retirementReason.isEmpty) {
+                    setDialogState(
+                      () => errorMessage = DateTime.tryParse(retiredAt) == null
+                          ? '퇴사일을 YYYY-MM-DD 형식으로 입력해 주세요.'
+                          : '퇴사 사유를 입력해 주세요.',
                     );
-                if (message != null) {
-                  showTheWeSnackBar(context, message: message);
-                  return;
-                }
-                Navigator.pop(dialogContext);
-                Navigator.pop(context);
-              },
-            ),
-          ],
+                    return;
+                  }
+                  setDialogState(() => errorMessage = '');
+                  final confirmed = await showDialog<bool>(
+                    context: dialogContext,
+                    builder: (confirmContext) => TheWeConfirmDialog(
+                      title: '퇴사 처리할까요?',
+                      message:
+                          '${account.name}님을 $retiredAt 퇴사 처리합니다.\n사유: $retirementReason',
+                      primaryLabel: '확인',
+                      secondaryLabel: '취소',
+                      primaryColor: TheWeColor.danger,
+                      onPrimaryPressed: () =>
+                          Navigator.of(confirmContext).pop(true),
+                      onSecondaryPressed: () =>
+                          Navigator.of(confirmContext).pop(false),
+                    ),
+                  );
+                  if (confirmed != true || !dialogContext.mounted) return;
+                  final message = ref
+                      .read(approvalDashboardControllerProvider.notifier)
+                      .retireEmployee(
+                        userId: account.id,
+                        retiredAt: retiredAt,
+                        reason: retirementReason,
+                      );
+                  if (message != null) {
+                    showTheWeSnackBar(context, message: message);
+                    return;
+                  }
+                  Navigator.pop(dialogContext);
+                  Navigator.pop(context);
+                },
+              ),
+            ],
           ),
         ),
       ),
@@ -331,7 +342,9 @@ class AdminEmployeeManagement extends ConsumerWidget {
               const SizedBox(height: 18),
               OutlinedButton.icon(
                 icon: const Icon(Icons.calendar_today_outlined),
-                label: Text('재입사일  ${DateFormat('yyyy-MM-dd').format(rehireDate)}'),
+                label: Text(
+                  '재입사일  ${DateFormat('yyyy-MM-dd').format(rehireDate)}',
+                ),
                 onPressed: () async {
                   final picked = await showTheWeDatePicker(
                     dialogContext,
@@ -352,7 +365,12 @@ class AdminEmployeeManagement extends ConsumerWidget {
               ),
               if (errorMessage.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Text(errorMessage, style: TheWeTextStyle.caption.copyWith(color: TheWeColor.danger)),
+                Text(
+                  errorMessage,
+                  style: TheWeTextStyle.caption.copyWith(
+                    color: TheWeColor.danger,
+                  ),
+                ),
               ],
               const SizedBox(height: 22),
               TheWeModalActions(
@@ -369,19 +387,24 @@ class AdminEmployeeManagement extends ConsumerWidget {
                     context: dialogContext,
                     builder: (confirmContext) => TheWeConfirmDialog(
                       title: '재입사 처리할까요?',
-                      message: '${account.name}님의 계정을 다시 사용할 수 있도록 처리합니다.\n사유: $text',
+                      message:
+                          '${account.name}님의 계정을 다시 사용할 수 있도록 처리합니다.\n사유: $text',
                       primaryLabel: '확인',
                       secondaryLabel: '취소',
-                      onPrimaryPressed: () => Navigator.of(confirmContext).pop(true),
-                      onSecondaryPressed: () => Navigator.of(confirmContext).pop(false),
+                      onPrimaryPressed: () =>
+                          Navigator.of(confirmContext).pop(true),
+                      onSecondaryPressed: () =>
+                          Navigator.of(confirmContext).pop(false),
                     ),
                   );
                   if (confirmed != true || !dialogContext.mounted) return;
-                  final message = await ref.read(approvalDashboardControllerProvider.notifier).rehireEmployee(
-                    userId: account.id,
-                    hireDate: DateFormat('yyyy-MM-dd').format(rehireDate),
-                    reason: text,
-                  );
+                  final message = await ref
+                      .read(approvalDashboardControllerProvider.notifier)
+                      .rehireEmployee(
+                        userId: account.id,
+                        hireDate: DateFormat('yyyy-MM-dd').format(rehireDate),
+                        reason: text,
+                      );
                   if (!dialogContext.mounted) return;
                   if (message != null) {
                     setDialogState(() => errorMessage = message);
@@ -406,6 +429,7 @@ class AdminEmployeeManagement extends ConsumerWidget {
     final id = TextEditingController(text: account.id);
     final name = TextEditingController(text: account.name);
     final department = TextEditingController(text: account.department);
+    final affiliation = TextEditingController(text: account.affiliation);
     final position = TextEditingController(text: account.position);
     final hireDate = TextEditingController(text: account.hireDate);
     final annualLeave = TextEditingController(
@@ -449,6 +473,8 @@ class AdminEmployeeManagement extends ConsumerWidget {
                     controller: department,
                     departments: state.departments,
                   ),
+                  const SizedBox(height: 10),
+                  _AffiliationField(controller: affiliation),
                   const SizedBox(height: 10),
                   TextField(
                     controller: position,
@@ -561,6 +587,7 @@ class AdminEmployeeManagement extends ConsumerWidget {
                       id: id.text,
                       name: name.text,
                       department: department.text,
+                      affiliation: affiliation.text,
                       position: position.text,
                       hireDate: hireDate.text,
                       password: password.text,
@@ -622,9 +649,7 @@ class _DepartmentAutocompleteField extends StatelessWidget {
           shadowColor: TheWeColor.black900.withValues(alpha: .18),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-              color: TheWeColor.blue200.withValues(alpha: .7),
-            ),
+            side: BorderSide(color: TheWeColor.blue200.withValues(alpha: .7)),
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 340),
@@ -688,6 +713,24 @@ class _DepartmentAutocompleteField extends StatelessWidget {
       },
     );
   }
+}
+
+class _AffiliationField extends StatelessWidget {
+  const _AffiliationField({required this.controller});
+  final TextEditingController controller;
+  @override
+  Widget build(BuildContext context) => DropdownButtonFormField<String>(
+    value: controller.text.isEmpty ? null : controller.text,
+    decoration: const InputDecoration(labelText: '소속'),
+    items: const [
+      '우리기술 본사',
+      '더우리기술',
+      '현장직',
+    ].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+    onChanged: (v) {
+      if (v != null) controller.text = v;
+    },
+  );
 }
 
 enum _EmployeeDirectoryMode { all, department, name, retired }
