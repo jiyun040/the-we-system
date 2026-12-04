@@ -135,7 +135,7 @@ class ApprovalCompactFormSelector extends StatelessWidget {
             width: double.infinity,
             items: templates.map((template) => template.id).toList(),
             labelBuilder: (id) =>
-                templates.where((template) => template.id == id).first.name,
+            templates.where((template) => template.id == id).first.name,
             onChanged: (id) {
               if (id != null) {
                 onFormSelected(id);
@@ -151,6 +151,90 @@ class ApprovalCompactFormSelector extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class ResizableFormCatalogPanel extends StatefulWidget {
+  const ResizableFormCatalogPanel({
+    super.key,
+    required this.templates,
+    required this.selectedFormId,
+    required this.onFormSelected,
+    this.initialWidth = 300,
+    this.minWidth = 220,
+    this.maxWidth = 480,
+  });
+
+  final List<ApprovalFormTemplate> templates;
+  final String selectedFormId;
+  final ValueChanged<String> onFormSelected;
+  final double initialWidth;
+  final double minWidth;
+  final double maxWidth;
+
+  @override
+  State<ResizableFormCatalogPanel> createState() =>
+      _ResizableFormCatalogPanelState();
+}
+
+class _ResizableFormCatalogPanelState extends State<ResizableFormCatalogPanel> {
+  late double _width;
+  bool _isDragging = false;
+  bool _isHovering = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _width = widget.initialWidth.clamp(widget.minWidth, widget.maxWidth);
+  }
+
+  void _handleDragUpdate(DragUpdateDetails details) {
+    setState(() {
+      _width = (_width + details.delta.dx).clamp(
+        widget.minWidth,
+        widget.maxWidth,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isActive = _isDragging || _isHovering;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: _width,
+          child: ApprovalFormCatalog(
+            templates: widget.templates,
+            selectedFormId: widget.selectedFormId,
+            onFormSelected: widget.onFormSelected,
+          ),
+        ),
+        MouseRegion(
+          cursor: SystemMouseCursors.resizeColumn,
+          onEnter: (_) => setState(() => _isHovering = true),
+          onExit: (_) => setState(() => _isHovering = false),
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragStart: (_) => setState(() => _isDragging = true),
+            onHorizontalDragUpdate: _handleDragUpdate,
+            onHorizontalDragEnd: (_) => setState(() => _isDragging = false),
+            onHorizontalDragCancel: () => setState(() => _isDragging = false),
+            child: Container(
+              width: 8,
+              alignment: Alignment.center,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                width: isActive ? 3 : 1,
+                color: isActive ? TheWeColor.blue300 : TheWeColor.black300,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -179,7 +263,12 @@ class ApprovalFormCatalog extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('기안 항목선택', style: TheWeTextStyle.title),
+          Text(
+            '기안 항목선택',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TheWeTextStyle.title,
+          ),
           const SizedBox(height: 12),
           Text(
             '새 결재 진행 후 선택한 양식을 이곳에서 계속 바꿀 수 있습니다.',
@@ -187,37 +276,49 @@ class ApprovalFormCatalog extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           ...grouped.entries.map(
-            (entry) => ExpansionTile(
+                (entry) => ExpansionTile(
               initiallyExpanded: true,
               shape: const Border(),
               collapsedShape: const Border(),
               leading: Icon(Icons.folder_outlined, color: TheWeColor.black500),
-              title: Text(entry.key, style: TheWeTextStyle.body),
+              title: Text(
+                entry.key,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TheWeTextStyle.body,
+              ),
               children: entry.value
                   .map(
                     (form) => ListTile(
-                      dense: true,
-                      selected: selectedFormId == form.id,
-                      selectedTileColor: TheWeColor.blue100.withValues(
-                        alpha: 0.45,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      leading: Icon(
-                        Icons.description_outlined,
-                        color: selectedFormId == form.id
-                            ? TheWeColor.blue300
-                            : TheWeColor.black500,
-                      ),
-                      title: Text(form.name, style: TheWeTextStyle.body),
-                      subtitle: Text(
-                        form.description,
-                        style: TheWeTextStyle.caption,
-                      ),
-                      onTap: () => onFormSelected(form.id),
-                    ),
-                  )
+                  dense: true,
+                  selected: selectedFormId == form.id,
+                  selectedTileColor: TheWeColor.blue100.withValues(
+                    alpha: 0.45,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  leading: Icon(
+                    Icons.description_outlined,
+                    color: selectedFormId == form.id
+                        ? TheWeColor.blue300
+                        : TheWeColor.black500,
+                  ),
+                  title: Text(
+                    form.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TheWeTextStyle.body,
+                  ),
+                  subtitle: Text(
+                    form.description,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TheWeTextStyle.caption,
+                  ),
+                  onTap: () => onFormSelected(form.id),
+                ),
+              )
                   .toList(),
             ),
           ),
