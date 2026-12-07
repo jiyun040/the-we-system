@@ -154,48 +154,56 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
             ),
           ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TheWeDropdown<int>(
-                key: const ValueKey('monthly-attendance-year'),
-                width: 130,
-                value: year,
-                items: [
-                  for (
-                    var i = DateTime.now().year - 2;
-                    i <= DateTime.now().year + 1;
-                    i++
-                  )
-                    i,
-                ],
-                labelBuilder: (v) => '$v년',
-                onChanged: (v) {
-                  if (v != null) _changeFilters(nextYear: v);
-                },
+              Expanded(
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    TheWeDropdown<int>(
+                      key: const ValueKey('monthly-attendance-year'),
+                      width: 130,
+                      value: year,
+                      items: [
+                        for (
+                          var i = DateTime.now().year - 2;
+                          i <= DateTime.now().year + 1;
+                          i++
+                        )
+                          i,
+                      ],
+                      labelBuilder: (v) => '$v년',
+                      onChanged: (v) {
+                        if (v != null) _changeFilters(nextYear: v);
+                      },
+                    ),
+                    TheWeDropdown<int>(
+                      key: const ValueKey('monthly-attendance-month'),
+                      width: 110,
+                      value: month,
+                      items: [for (var i = 1; i <= 12; i++) i],
+                      labelBuilder: (v) => '$v월',
+                      onChanged: (v) {
+                        if (v != null) _changeFilters(nextMonth: v);
+                      },
+                    ),
+                    TheWeDropdown<String>(
+                      key: const ValueKey('monthly-attendance-group'),
+                      width: 170,
+                      value: group,
+                      items: groups,
+                      labelBuilder: (v) => v,
+                      onChanged: (v) {
+                        if (v != null) _changeFilters(nextGroup: v);
+                      },
+                    ),
+                  ],
+                ),
               ),
-              TheWeDropdown<int>(
-                key: const ValueKey('monthly-attendance-month'),
-                width: 110,
-                value: month,
-                items: [for (var i = 1; i <= 12; i++) i],
-                labelBuilder: (v) => '$v월',
-                onChanged: (v) {
-                  if (v != null) _changeFilters(nextMonth: v);
-                },
-              ),
-              TheWeDropdown<String>(
-                key: const ValueKey('monthly-attendance-group'),
-                width: 170,
-                value: group,
-                items: groups,
-                labelBuilder: (v) => v,
-                onChanged: (v) {
-                  if (v != null) _changeFilters(nextGroup: v);
-                },
-              ),
+              const SizedBox(width: 10),
               SizedBox(
                 height: 48,
                 child: OutlinedButton.icon(

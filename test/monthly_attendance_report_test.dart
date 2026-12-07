@@ -54,9 +54,13 @@ Dio _attendanceApi(List<RequestOptions> requests) {
   return dio;
 }
 
-Future<void> _pump(WidgetTester tester, List<RequestOptions> requests) async {
+Future<void> _pump(
+  WidgetTester tester,
+  List<RequestOptions> requests, {
+  Size size = const Size(1800, 1400),
+}) async {
   tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = const Size(1800, 1400);
+  tester.view.physicalSize = size;
   addTearDown(tester.view.resetDevicePixelRatio);
   addTearDown(tester.view.resetPhysicalSize);
   final router = GoRouter(
@@ -104,11 +108,40 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('PDF로 출력'), findsOneWidget);
+    final pdfRight = tester
+        .getRect(find.byKey(const ValueKey('monthly-attendance-pdf')))
+        .right;
+    final groupRight = tester
+        .getRect(find.byKey(const ValueKey('monthly-attendance-group')))
+        .right;
+    final sectionRight = tester
+        .getRect(find.byType(ApprovalMonthlyAttendanceSection))
+        .right;
+    expect(pdfRight, greaterThan(groupRight + 100));
+    expect(sectionRight - pdfRight, lessThan(80));
     expect(find.textContaining('근태관리 기록부-근무시간'), findsOneWidget);
     expect(find.textContaining('근태관리 기록부-근무형태별'), findsOneWidget);
     expect(find.text('대표직원'), findsNWidgets(2));
     expect(find.text('현장직원'), findsNWidgets(2));
     expect(find.text('퇴사직원'), findsNothing);
+  });
+
+  testWidgets('모바일 너비에서도 필터 줄이 넘치지 않고 PDF 버튼은 오른쪽에 있다', (tester) async {
+    await _pump(tester, [], size: const Size(375, 900));
+
+    expect(tester.takeException(), isNull);
+    final pdfRect = tester.getRect(
+      find.byKey(const ValueKey('monthly-attendance-pdf')),
+    );
+    expect(pdfRect.right, lessThanOrEqualTo(375));
+    expect(
+      pdfRect.left,
+      greaterThan(
+        tester
+            .getRect(find.byKey(const ValueKey('monthly-attendance-year')))
+            .right,
+      ),
+    );
   });
 
   testWidgets('근태 코드는 드롭다운으로 선택해 서버에 저장한다', (tester) async {
