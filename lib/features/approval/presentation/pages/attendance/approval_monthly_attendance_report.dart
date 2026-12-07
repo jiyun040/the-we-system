@@ -29,15 +29,11 @@ extension _MonthlyReportActions on _MonthlyState {
   bool isLeaveDay(EmployeeAccount employee, int day) =>
       leaveCodes.containsKey(key(employee.id, day));
 
-  String codeFor(EmployeeAccount employee, int day) {
-    final leaveCode = leaveCodes[key(employee.id, day)];
-    if (leaveCode != null) return leaveCode;
-    final savedCode = codes[key(employee.id, day)];
-    if (savedCode != null) return savedCode;
-    if (isFutureDay(day)) return '';
-    final weekday = DateTime(year, month, day).weekday;
-    return weekday >= DateTime.saturday ? '휴' : '사';
-  }
+  String codeFor(EmployeeAccount employee, int day) => _attendanceCode(
+    date: DateTime(year, month, day),
+    leaveCode: leaveCodes[key(employee.id, day)],
+    savedCode: codes[key(employee.id, day)],
+  );
 
   _MonthlyAttendanceReport get _report => _MonthlyAttendanceReport(
     year: year,
@@ -123,25 +119,32 @@ class _MonthlyAttendanceReport {
     ];
   }
 
-  Future<Uint8List> toPdf() async {
-    final fonts = await Future.wait([
-      rootBundle.load('assets/fonts/SUIT-Medium.ttf'),
-      rootBundle.load('assets/fonts/SUIT-Bold.ttf'),
-    ]);
-    final document = pw.Document();
-    final reportTables = tables;
-    final pageFormat = PdfPageFormat.a3.landscape;
-    const margin = 24.0;
-    final scale = (pageFormat.width - margin * 2) / reportTables.last.width;
+  Future<Uint8List> toPdf() => _attendanceReportsToPdf([this]);
+}
 
+/// 여러 달의 기록부(월마다 위·아래 표)를 하나의 PDF로 만든다.
+Future<Uint8List> _attendanceReportsToPdf(
+  List<_MonthlyAttendanceReport> reports,
+) async {
+  final fonts = await Future.wait([
+    rootBundle.load('assets/fonts/SUIT-Medium.ttf'),
+    rootBundle.load('assets/fonts/SUIT-Bold.ttf'),
+  ]);
+  final document = pw.Document();
+  final pageFormat = PdfPageFormat.a3.landscape;
+  const margin = 24.0;
+  final theme = pw.ThemeData.withFont(
+    base: pw.Font.ttf(fonts[0]),
+    bold: pw.Font.ttf(fonts[1]),
+  );
+  for (final report in reports) {
+    final reportTables = report.tables;
+    final scale = (pageFormat.width - margin * 2) / reportTables.last.width;
     document.addPage(
       pw.MultiPage(
         pageFormat: pageFormat,
         margin: const pw.EdgeInsets.all(margin),
-        theme: pw.ThemeData.withFont(
-          base: pw.Font.ttf(fonts[0]),
-          bold: pw.Font.ttf(fonts[1]),
-        ),
+        theme: theme,
         build: (_) => [
           for (final table in reportTables) ...[
             if (table.isCodeTable) pw.SizedBox(height: 18),
@@ -160,7 +163,10 @@ class _MonthlyAttendanceReport {
                       ),
                     ),
                   ),
-                  pw.Text('$year', style: const pw.TextStyle(fontSize: 9)),
+                  pw.Text(
+                    '${report.year}',
+                    style: const pw.TextStyle(fontSize: 9),
+                  ),
                 ],
               ),
             ),
@@ -169,8 +175,8 @@ class _MonthlyAttendanceReport {
         ],
       ),
     );
-    return document.save();
   }
+  return document.save();
 }
 
 class _MonthlyReportTable {

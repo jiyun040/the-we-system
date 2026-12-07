@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:the_we_system/common/components/the_we_dropdown.dart';
 import 'package:the_we_system/core/network/dio_provider.dart';
 import 'package:the_we_system/core/router/app_router.dart';
 import 'package:the_we_system/features/approval/presentation/models/approval_local_models.dart';
@@ -39,6 +40,29 @@ const _accounts = [
   ),
 ];
 
+const _archiveSummary = {
+  'id': 7,
+  'year': 2025,
+  'group': '전체',
+  'createdBy': '관리자',
+  'createdAt': '2026-01-02T09:00:00+09:00',
+  'updatedAt': '2026-01-02T09:00:00+09:00',
+};
+
+const _archiveSnapshot = {
+  'employees': [
+    {'id': 'old', 'name': '보관직원', 'position': '과장'},
+  ],
+  'months': {
+    '12': {
+      'days': 31,
+      'codes': {
+        'old': ['연', '반', '사'],
+      },
+    },
+  },
+};
+
 Dio _attendanceApi(
   List<RequestOptions> requests, {
   List<Map<String, dynamic>> calendarEvents = const [],
@@ -51,9 +75,19 @@ Dio _attendanceApi(
         handler.resolve(
           Response(
             requestOptions: options,
-            data: options.path == '/calendar/events'
-                ? {'events': calendarEvents}
-                : {'records': []},
+            data: switch ((options.method, options.path)) {
+              (_, '/calendar/events') => {'events': calendarEvents},
+              ('GET', '/attendance/archives') => {
+                'items': [_archiveSummary],
+              },
+              ('GET', '/attendance/archives/7') => {
+                ..._archiveSummary,
+                'snapshot': _archiveSnapshot,
+              },
+              (_, '/attendance/archives') ||
+              (_, '/attendance/archives/7') => {'id': 7},
+              _ => {'records': []},
+            },
           ),
         );
       },
@@ -243,5 +277,91 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('관리자 근태 관리'), findsOneWidget);
+  });
+
+  testWidgets('연도는 올해만 선택할 수 있다', (tester) async {
+    await _pump(tester, []);
+
+    final yearDropdown = tester.widget<TheWeDropdown<int>>(
+      find.byKey(const ValueKey('monthly-attendance-year')),
+    );
+    expect(yearDropdown.items, [DateTime.now().year]);
+  });
+
+  testWidgets('보관하기는 올해 1~12월 기록부를 서버에 보관한다', (tester) async {
+    final requests = <RequestOptions>[];
+    final now = DateTime.now();
+    await _pump(
+      tester,
+      requests,
+      calendarEvents: [
+        {
+          'id': 'leave-1',
+          'kind': 'leave',
+          'authorId': 'ceo',
+          'authorName': '대표직원',
+          'title': '대표직원 반차',
+          'visibleDates': ['${now.year}-03-02'],
+        },
+      ],
+    );
+
+    await tester.tap(find.byKey(const ValueKey('monthly-attendance-archive')));
+    await tester.pumpAndSettle();
+    expect(find.text('${now.year}년 근태관리 기록부를 보관할까요?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, '보관하기'));
+    await tester.pumpAndSettle();
+
+    final post = requests.singleWhere(
+      (request) =>
+          request.method == 'POST' && request.path == '/attendance/archives',
+    );
+    final data = post.data as Map<String, dynamic>;
+    expect(data['year'], now.year);
+    expect(data['group'], '전체');
+    final snapshot = data['snapshot'] as Map<String, dynamic>;
+    expect((snapshot['employees'] as List).map((item) => (item as Map)['id']), [
+      'ceo',
+      'field',
+    ]);
+    final months = snapshot['months'] as Map<String, dynamic>;
+    expect(months.keys, [for (var month = 1; month <= 12; month++) '$month']);
+    final march = (months['3'] as Map)['codes'] as Map;
+    expect((march['ceo'] as List)[1], '반');
+    expect(find.text('${now.year}년 근태관리 기록부를 보관했습니다.'), findsOneWidget);
+  });
+
+  testWidgets('보관 목록에서 기록부를 확인하고 삭제한다', (tester) async {
+    final requests = <RequestOptions>[];
+    await _pump(tester, requests);
+
+    await tester.tap(find.byKey(const ValueKey('monthly-attendance-archives')));
+    await tester.pumpAndSettle();
+    expect(find.text('2025년 근태관리 기록부'), findsOneWidget);
+    expect(find.byTooltip('다운로드'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('확인'));
+    await tester.pumpAndSettle();
+    expect(find.text('2025년 근태관리 기록부 (전체)'), findsOneWidget);
+    expect(find.text('보관직원'), findsNWidgets(2));
+    expect(find.text('12월 근태관리 기록부-근무형태별'), findsOneWidget);
+    expect(find.text('반'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('뒤로가기'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('삭제'));
+    await tester.pumpAndSettle();
+    expect(find.text('보관된 기록부를 삭제할까요?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, '삭제'));
+    await tester.pumpAndSettle();
+
+    expect(
+      requests.where(
+        (request) =>
+            request.method == 'DELETE' &&
+            request.path == '/attendance/archives/7',
+      ),
+      hasLength(1),
+    );
   });
 }

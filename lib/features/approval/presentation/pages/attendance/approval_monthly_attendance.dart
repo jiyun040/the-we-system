@@ -1,11 +1,14 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'approval_absence_dependencies.dart';
+import '../../../../../core/network/api_exception.dart';
 import 'approval_absence_cards.dart';
 import '../../../../../core/network/dio_provider.dart';
 
+part 'approval_monthly_attendance_archive.dart';
 part 'approval_monthly_attendance_report.dart';
 
 class ApprovalMonthlyAttendanceSection extends ConsumerStatefulWidget {
@@ -25,6 +28,11 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
   final codes = <String, String>{};
 
   final leaveCodes = <String, String>{};
+  bool archiving = false;
+
+  void setArchiving(bool value) {
+    if (mounted) setState(() => archiving = value);
+  }
   final groups = const ['전체', '우리기술 본사', '현장직', '더우리기술'];
 
   int get days => DateTime(year, month + 1, 0).day;
@@ -52,29 +60,8 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
     final requestedYear = year;
     final requestedMonth = month;
     try {
-      final response = await ref
-          .read(dioProvider)
-          .get<Map<String, dynamic>>('/calendar/events');
-      final rows = response.data?['events'] as List<dynamic>? ?? const [];
-      final next = <String, String>{};
-      for (final row in rows) {
-        if (row is! Map || row['kind'] != 'leave') continue;
-        final employeeId = row['authorId']?.toString() ?? '';
-        if (employeeId.isEmpty) continue;
-        final code = leaveCodeForCalendarTitle(
-          row['title']?.toString() ?? '',
-          row['authorName']?.toString() ?? '',
-        );
-        final dates = (row['visibleDates'] as List<dynamic>? ?? const [])
-            .map((value) => DateTime.tryParse('$value'))
-            .whereType<DateTime>();
-        for (final date in dates) {
-          if (date.year != requestedYear || date.month != requestedMonth) {
-            continue;
-          }
-          next[key(employeeId, date.day)] = code;
-        }
-      }
+      final leaves = await _fetchCalendarLeaves(ref.read(dioProvider));
+      final next = _leaveCodesForMonth(leaves, requestedYear, requestedMonth);
       if (!mounted || requestedYear != year || requestedMonth != month) return;
       setState(() {
         leaveCodes
@@ -90,27 +77,14 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
 
   Future<void> _loadRecords() async {
     try {
-      final response = await ref
-          .read(dioProvider)
-          .get(
-            '/attendance/monthly',
-            queryParameters: {'year': year, 'month': month, 'group': group},
-          );
-      final body = response.data;
-      final records = body is Map ? body['records'] : body;
-      if (records is List) {
-        for (final item in records) {
-          if (item is Map) {
-            final id = item['employeeId']?.toString();
-            final day = int.tryParse('${item['day']}');
-            final code = item['code']?.toString();
-            if (id != null && day != null && code != null) {
-              codes[key(id, day)] = code;
-            }
-          }
-        }
-        if (mounted) setState(() {});
-      }
+      final records = await _fetchMonthlyRecordCodes(
+        ref.read(dioProvider),
+        year: year,
+        month: month,
+        group: group,
+      );
+      codes.addAll(records);
+      if (mounted) setState(() {});
     } catch (_) {
       if (mounted) {
         showTheWeSnackBar(context, message: '근태관리 기록부를 불러오지 못했습니다.');
@@ -201,66 +175,104 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
             ),
           ),
           const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final filters = Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TheWeDropdown<int>(
+                    key: const ValueKey('monthly-attendance-year'),
+                    width: 130,
+                    value: year,
+                    // 지난 연도는 '보관하기'로 서버에 보관해 두고 보관 목록에서 확인한다.
+                    items: [DateTime.now().year],
+                    labelBuilder: (v) => '$v년',
+                    onChanged: (v) {
+                      if (v != null) _changeFilters(nextYear: v);
+                    },
+                  ),
+                  TheWeDropdown<int>(
+                    key: const ValueKey('monthly-attendance-month'),
+                    width: 110,
+                    value: month,
+                    items: [for (var i = 1; i <= 12; i++) i],
+                    labelBuilder: (v) => '$v월',
+                    onChanged: (v) {
+                      if (v != null) _changeFilters(nextMonth: v);
+                    },
+                  ),
+                  TheWeDropdown<String>(
+                    key: const ValueKey('monthly-attendance-group'),
+                    width: 170,
+                    value: group,
+                    items: groups,
+                    labelBuilder: (v) => v,
+                    onChanged: (v) {
+                      if (v != null) _changeFilters(nextGroup: v);
+                    },
+                  ),
+                ],
+              );
+              final actions = Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                alignment: WrapAlignment.end,
+                children: [
+                  SizedBox(
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('monthly-attendance-archive'),
+                      onPressed: archiving ? null : archiveYear,
+                      icon: archiving
+                          ? const SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.inventory_2_outlined),
+                      label: const Text('보관하기'),
+                    ),
+                  ),
+                  SizedBox(
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('monthly-attendance-archives'),
+                      onPressed: openArchives,
+                      icon: const Icon(Icons.folder_open_outlined),
+                      label: const Text('보관된 근태관리 기록부'),
+                    ),
+                  ),
+                  SizedBox(
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('monthly-attendance-pdf'),
+                      onPressed: exportPdf,
+                      icon: const Icon(Icons.picture_as_pdf_outlined),
+                      label: const Text('PDF로 출력'),
+                    ),
+                  ),
+                ],
+              );
+              if (constraints.maxWidth < 1000) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    TheWeDropdown<int>(
-                      key: const ValueKey('monthly-attendance-year'),
-                      width: 130,
-                      value: year,
-                      items: [
-                        for (
-                          var i = DateTime.now().year - 2;
-                          i <= DateTime.now().year + 1;
-                          i++
-                        )
-                          i,
-                      ],
-                      labelBuilder: (v) => '$v년',
-                      onChanged: (v) {
-                        if (v != null) _changeFilters(nextYear: v);
-                      },
-                    ),
-                    TheWeDropdown<int>(
-                      key: const ValueKey('monthly-attendance-month'),
-                      width: 110,
-                      value: month,
-                      items: [for (var i = 1; i <= 12; i++) i],
-                      labelBuilder: (v) => '$v월',
-                      onChanged: (v) {
-                        if (v != null) _changeFilters(nextMonth: v);
-                      },
-                    ),
-                    TheWeDropdown<String>(
-                      key: const ValueKey('monthly-attendance-group'),
-                      width: 170,
-                      value: group,
-                      items: groups,
-                      labelBuilder: (v) => v,
-                      onChanged: (v) {
-                        if (v != null) _changeFilters(nextGroup: v);
-                      },
-                    ),
+                    filters,
+                    const SizedBox(height: 10),
+                    Align(alignment: Alignment.centerRight, child: actions),
                   ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              SizedBox(
-                height: 48,
-                child: OutlinedButton.icon(
-                  key: const ValueKey('monthly-attendance-pdf'),
-                  onPressed: exportPdf,
-                  icon: const Icon(Icons.picture_as_pdf_outlined),
-                  label: const Text('PDF로 출력'),
-                ),
-              ),
-            ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: filters),
+                  const SizedBox(width: 10),
+                  actions,
+                ],
+              );
+            },
           ),
           const SizedBox(height: 20),
           if (employees.isEmpty)
