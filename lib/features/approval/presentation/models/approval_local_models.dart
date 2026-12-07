@@ -6,6 +6,7 @@ const designatedAdminAccountId = 'we81049';
 const designatedAdminName = '김효민';
 const designatedAdminDepartment = '경리부';
 const designatedAdminPosition = '대리';
+const employeeAffiliations = ['우리기술 본사', '더우리기술', '현장직'];
 
 class PortalNotice {
   const PortalNotice({

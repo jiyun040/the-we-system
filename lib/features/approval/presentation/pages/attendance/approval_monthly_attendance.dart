@@ -6,6 +6,8 @@ import 'approval_absence_dependencies.dart';
 import 'approval_absence_cards.dart';
 import '../../../../../core/network/dio_provider.dart';
 
+part 'approval_monthly_attendance_report.dart';
+
 class ApprovalMonthlyAttendanceSection extends ConsumerStatefulWidget {
   const ApprovalMonthlyAttendanceSection({super.key, required this.accounts});
 
@@ -124,67 +126,6 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
         },
       );
     } catch (_) {}
-  }
-
-  Future<void> exportPdf() async {
-    final doc = pw.Document();
-    final font = pw.Font.ttf(
-      await rootBundle.load('assets/fonts/SUIT-Medium.ttf'),
-    );
-    final bold = pw.Font.ttf(
-      await rootBundle.load('assets/fonts/SUIT-Bold.ttf'),
-    );
-    final rows = employees
-        .map(
-          (e) => [
-        e.position,
-        e.name,
-        e.department,
-        ...List.generate(days, (i) => codes[key(e.id, i + 1)] ?? '사'),
-      ],
-    )
-        .toList();
-    final headers = [
-      '직급',
-      '이름',
-      '분류',
-      ...List.generate(days, (i) => '${i + 1}'),
-    ];
-    final split = (rows.length / 2).ceil();
-    pw.Widget pdfSet(List<List<String>> data, String label) => pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [
-        pw.Text(label, style: pw.TextStyle(font: bold, fontSize: 10)),
-        pw.SizedBox(height: 4),
-        pw.TableHelper.fromTextArray(
-          headers: headers,
-          data: data,
-          headerStyle: pw.TextStyle(font: bold, fontSize: 7),
-          cellStyle: pw.TextStyle(font: font, fontSize: 7),
-          cellAlignment: pw.Alignment.center,
-        ),
-      ],
-    );
-    doc.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a3.landscape,
-        build: (_) => pw.Column(
-          children: [
-            pw.Text('$year년 $month월 근태관리 기록부'),
-            pw.SizedBox(height: 10),
-            pdfSet(rows.sublist(0, split), '위 표'),
-            pw.SizedBox(height: 16),
-            pdfSet(rows.sublist(split), '아래 표'),
-          ],
-        ),
-      ),
-    );
-    await FileSaver.instance.saveFile(
-      name: '${year}_${month}_${group == '전체' ? '' : '${group}_'}근태관리',
-      bytes: Uint8List.fromList(await doc.save()),
-      fileExtension: 'pdf',
-      mimeType: MimeType.pdf,
-    );
   }
 
   @override

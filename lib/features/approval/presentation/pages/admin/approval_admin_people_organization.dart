@@ -53,7 +53,7 @@ class AdminEmployeeManagement extends ConsumerWidget {
     final password = TextEditingController();
     final name = TextEditingController();
     final department = TextEditingController(text: initialDepartment);
-    final affiliation = TextEditingController();
+    var affiliation = '';
     final position = TextEditingController();
     final hireDate = TextEditingController(
       text: DateTime.now().toIso8601String().substring(0, 10),
@@ -111,7 +111,11 @@ class AdminEmployeeManagement extends ConsumerWidget {
                     readOnly: initialDepartment.isNotEmpty,
                   ),
                   const SizedBox(height: 10),
-                  _AffiliationField(controller: affiliation),
+                  _AffiliationField(
+                    value: affiliation,
+                    onChanged: (value) =>
+                        setDialogState(() => affiliation = value),
+                  ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: position,
@@ -191,7 +195,7 @@ class AdminEmployeeManagement extends ConsumerWidget {
                       password: password.text,
                       name: name.text,
                       department: department.text,
-                      affiliation: affiliation.text,
+                      affiliation: affiliation,
                       position: position.text,
                       hireDate: position.text.trim() == '실습'
                           ? ''
@@ -429,7 +433,7 @@ class AdminEmployeeManagement extends ConsumerWidget {
     final id = TextEditingController(text: account.id);
     final name = TextEditingController(text: account.name);
     final department = TextEditingController(text: account.department);
-    final affiliation = TextEditingController(text: account.affiliation);
+    var affiliation = account.affiliation.trim();
     final position = TextEditingController(text: account.position);
     final hireDate = TextEditingController(text: account.hireDate);
     final annualLeave = TextEditingController(
@@ -474,7 +478,11 @@ class AdminEmployeeManagement extends ConsumerWidget {
                     departments: state.departments,
                   ),
                   const SizedBox(height: 10),
-                  _AffiliationField(controller: affiliation),
+                  _AffiliationField(
+                    value: affiliation,
+                    onChanged: (value) =>
+                        setDialogState(() => affiliation = value),
+                  ),
                   const SizedBox(height: 10),
                   TextField(
                     controller: position,
@@ -587,7 +595,7 @@ class AdminEmployeeManagement extends ConsumerWidget {
                       id: id.text,
                       name: name.text,
                       department: department.text,
-                      affiliation: affiliation.text,
+                      affiliation: affiliation,
                       position: position.text,
                       hireDate: hireDate.text,
                       password: password.text,
@@ -629,7 +637,7 @@ class _DepartmentAutocompleteField extends StatelessWidget {
       initialValue: TextEditingValue(text: controller.text),
       optionsBuilder: (value) {
         final query = value.text.trim().toLowerCase();
-        final options = const ['우리기술 본사', '더우리기술', '현장직']
+        final options = departments
             .where((department) => department.trim().isNotEmpty)
             .where(
               (department) =>
@@ -716,19 +724,23 @@ class _DepartmentAutocompleteField extends StatelessWidget {
 }
 
 class _AffiliationField extends StatelessWidget {
-  const _AffiliationField({required this.controller});
-  final TextEditingController controller;
+  const _AffiliationField({required this.value, required this.onChanged});
+
+  final String value;
+  final ValueChanged<String> onChanged;
+
   @override
-  Widget build(BuildContext context) => DropdownButtonFormField<String>(
-    value: controller.text.isEmpty ? null : controller.text,
-    decoration: const InputDecoration(labelText: '소속'),
-    items: const [
-      '우리기술 본사',
-      '더우리기술',
-      '현장직',
-    ].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
-    onChanged: (v) {
-      if (v != null) controller.text = v;
+  Widget build(BuildContext context) => TheWeDropdown<String>(
+    key: const ValueKey('employee-affiliation-dropdown'),
+    value: value.isEmpty ? null : value,
+    labelText: '소속',
+    items: [
+      ...employeeAffiliations,
+      if (value.isNotEmpty && !employeeAffiliations.contains(value)) value,
+    ],
+    labelBuilder: (item) => item,
+    onChanged: (item) {
+      if (item != null) onChanged(item);
     },
   );
 }
