@@ -64,7 +64,7 @@ extension _MonthlyReportActions on _MonthlyState {
       );
     } catch (_) {
       if (mounted) {
-        showTheWeSnackBar(context, '근태관리 기록부 PDF를 저장하지 못했습니다.');
+        showTheWeSnackBar(context, message: '근태관리 기록부 PDF를 저장하지 못했습니다.');
       }
     }
   }
