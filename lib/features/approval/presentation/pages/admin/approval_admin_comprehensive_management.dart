@@ -3,6 +3,7 @@ import 'package:the_we_system/features/approval/domain/entities/document/approva
 import 'approval_admin_dependencies.dart';
 import 'approval_admin_direct_leave.dart';
 import '../approval/approval_box_table_cells.dart';
+import '../../widgets/approval_document_otp_gate.dart';
 
 class AdminComprehensiveManagement extends StatefulWidget {
   const AdminComprehensiveManagement({super.key, required this.state});
@@ -224,7 +225,13 @@ class _AdminComprehensiveManagementState
   }
 
   void _openDocument(String id) {
-    context.pushNamed(AppRouteName.detail, pathParameters: {'id': id});
+    context.pushNamed(
+      AppRouteName.detail,
+      pathParameters: {'id': id},
+      queryParameters: const {
+        approvalDetailAccessQuery: approvalDetailOtpAccess,
+      },
+    );
   }
 }
 

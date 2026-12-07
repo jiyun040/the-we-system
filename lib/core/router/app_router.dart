@@ -12,6 +12,7 @@ import 'package:the_we_system/features/approval/presentation/pages/admin/approva
 import 'package:the_we_system/features/approval/presentation/pages/leave/approval_leave_page.dart';
 import 'package:the_we_system/features/approval/presentation/pages/board/approval_board_page.dart';
 import 'package:the_we_system/features/approval/presentation/widgets/approval_auth_gate.dart';
+import 'package:the_we_system/features/approval/presentation/widgets/approval_document_otp_gate.dart';
 import 'package:the_we_system/features/sales/presentation/sales_ledger_page.dart';
 
 abstract final class AppRouteName {
@@ -172,10 +173,18 @@ final appRouter = GoRouter(
       path: AppRoutePath.detail,
       pageBuilder: (context, state) {
         final id = state.pathParameters['id'] ?? '';
+        final detail = ApprovalDetailPage(documentId: id);
+        final requiresOtp =
+            state.uri.queryParameters[approvalDetailAccessQuery] ==
+            approvalDetailOtpAccess;
 
         return _buildOverlayPage(
           state,
-          ApprovalAuthGate(child: ApprovalDetailPage(documentId: id)),
+          ApprovalAuthGate(
+            child: requiresOtp
+                ? ApprovalDocumentOtpGate(child: detail)
+                : detail,
+          ),
         );
       },
     ),

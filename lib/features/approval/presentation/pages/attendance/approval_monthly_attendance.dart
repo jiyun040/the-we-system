@@ -25,16 +25,14 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
   final codes = <String, String>{};
   final groups = const ['전체', '우리기술 본사', '현장직', '더우리기술'];
 
-  int get days => DateTime(year, month + 1, 0).day.clamp(
-    1,
-    DateTime.now().month == month && DateTime.now().year == year
-        ? DateTime.now().day
-        : 31,
-  );
+  int get days => DateTime(year, month + 1, 0).day;
 
-  List<EmployeeAccount> get employees => widget.accounts
-      .where((e) => group == '전체' || e.affiliation == group)
-      .toList();
+  List<EmployeeAccount> get employees =>
+      widget.accounts
+          .where((e) => !e.isRetired && e.id != 'admin')
+          .where((e) => group == '전체' || e.affiliation.trim() == group)
+          .toList()
+        ..sort(compareEmployeeOrganizationOrder);
 
   String key(String id, int day) => '$id-$day';
 
@@ -49,9 +47,9 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
       final response = await ref
           .read(dioProvider)
           .get(
-        '/attendance/monthly',
-        queryParameters: {'year': year, 'month': month, 'group': group},
-      );
+            '/attendance/monthly',
+            queryParameters: {'year': year, 'month': month, 'group': group},
+          );
       final body = response.data;
       final records = body is Map ? body['records'] : body;
       if (records is List) {
@@ -67,7 +65,11 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
         }
         if (mounted) setState(() {});
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) {
+        showTheWeSnackBar(context, message: '근태관리 기록부를 불러오지 못했습니다.');
+      }
+    }
   }
 
   Future<void> _changeFilters({
@@ -85,51 +87,58 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
   }
 
   Future<void> edit(EmployeeAccount employee, int day) async {
-    final controller = TextEditingController(
-      text: codes[key(employee.id, day)] ?? '사',
-    );
+    final previous = codes[key(employee.id, day)];
     final value = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('${employee.name} · $month월 $day일'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(labelText: '근태 코드'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('취소'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, controller.text.trim()),
-            child: const Text('저장'),
-          ),
-        ],
+      builder: (_) => _AttendanceCodeDialog(
+        title: '${employee.name} · $month월 $day일',
+        initialCode: codeFor(employee, day),
       ),
     );
-    controller.dispose();
     if (!mounted || value == null || value.isEmpty) return;
     setState(() => codes[key(employee.id, day)] = value);
     try {
       await ref
           .read(dioProvider)
           .put(
-        '/attendance/monthly',
-        data: {
-          'year': year,
-          'month': month,
-          'employeeId': employee.id,
-          'day': day,
-          'code': value,
-        },
-      );
-    } catch (_) {}
+            '/attendance/monthly',
+            data: {
+              'year': year,
+              'month': month,
+              'employeeId': employee.id,
+              'day': day,
+              'code': value,
+            },
+          );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        if (previous == null) {
+          codes.remove(key(employee.id, day));
+        } else {
+          codes[key(employee.id, day)] = previous;
+        }
+      });
+      showTheWeSnackBar(context, message: '근태 코드를 저장하지 못했습니다.');
+    }
+  }
+
+  void _goBack() {
+    final menu = GoRouterState.of(context).uri.queryParameters['menu'];
+    if (menu == 'management') {
+      context.goNamed(AppRouteName.admin);
+      return;
+    }
+    context.goNamed(
+      AppRouteName.absence,
+      queryParameters: const {'section': 'my-status'},
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isManagement =
+        GoRouterState.of(context).uri.queryParameters['menu'] == 'management';
     return ApprovalAttendanceSectionCard(
       title: '월간 근태관리 기록부',
       child: Column(
@@ -138,41 +147,38 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
-              onPressed: () {
-                final menu = GoRouterState.of(
-                  context,
-                ).uri.queryParameters['menu'];
-                context.goNamed(
-                  AppRouteName.absence,
-                  queryParameters: {
-                    'section': menu == 'management'
-                        ? 'company-status'
-                        : 'my-status',
-                    if (menu == 'management') 'menu': 'management',
-                  },
-                );
-              },
+              key: const ValueKey('monthly-attendance-back'),
+              onPressed: _goBack,
               icon: const Icon(Icons.arrow_back),
-              label: Text(
-                GoRouterState.of(context).uri.queryParameters['menu'] ==
-                    'management'
-                    ? '근태관리로 돌아가기'
-                    : '근태현황으로 돌아가기',
-              ),
+              label: Text(isManagement ? '근태관리로 돌아가기' : '근태현황으로 돌아가기'),
             ),
           ),
-          const SizedBox(height: 8),
-          Row(
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               TheWeDropdown<int>(
+                key: const ValueKey('monthly-attendance-year'),
+                width: 130,
                 value: year,
-                items: [for (var i = year - 1; i <= year + 1; i++) i],
+                items: [
+                  for (
+                    var i = DateTime.now().year - 2;
+                    i <= DateTime.now().year + 1;
+                    i++
+                  )
+                    i,
+                ],
                 labelBuilder: (v) => '$v년',
                 onChanged: (v) {
                   if (v != null) _changeFilters(nextYear: v);
                 },
               ),
               TheWeDropdown<int>(
+                key: const ValueKey('monthly-attendance-month'),
+                width: 110,
                 value: month,
                 items: [for (var i = 1; i <= 12; i++) i],
                 labelBuilder: (v) => '$v월',
@@ -181,91 +187,41 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
                 },
               ),
               TheWeDropdown<String>(
+                key: const ValueKey('monthly-attendance-group'),
+                width: 170,
                 value: group,
-                items: groups.map((g) => g).toList(),
+                items: groups,
                 labelBuilder: (v) => v,
                 onChanged: (v) {
                   if (v != null) _changeFilters(nextGroup: v);
                 },
               ),
-              const Spacer(),
-              OutlinedButton.icon(
-                onPressed: exportPdf,
-                icon: const Icon(Icons.picture_as_pdf_outlined),
-                label: const Text('PDF로 출력'),
+              SizedBox(
+                height: 48,
+                child: OutlinedButton.icon(
+                  key: const ValueKey('monthly-attendance-pdf'),
+                  onPressed: exportPdf,
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: const Text('PDF로 출력'),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Builder(
-            builder: (context) {
-              final split = (employees.length / 2).ceil();
-              Widget table(
-                  List<EmployeeAccount> subset,
-                  String label,
-                  ) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: TheWeTextStyle.subtitle),
-                  const SizedBox(height: 6),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: DataTable(
-                      columns: [
-                        const DataColumn(label: Text('직급')),
-                        const DataColumn(label: Text('이름')),
-                        const DataColumn(label: Text('분류')),
-                        ...List.generate(
-                          days,
-                              (i) => DataColumn(
-                            label: Text(
-                              '${i + 1}\n${['월', '화', '수', '목', '금', '토', '일'][DateTime(year, month, i + 1).weekday - 1]}',
-                            ),
-                          ),
-                        ),
-                      ],
-                      rows: subset
-                          .map(
-                            (e) => DataRow(
-                          cells: [
-                            DataCell(Text(e.position)),
-                            DataCell(Text(e.name)),
-                            DataCell(
-                              Text(
-                                e.affiliation.isEmpty
-                                    ? e.department
-                                    : e.affiliation,
-                              ),
-                            ),
-                            ...List.generate(
-                              days,
-                                  (i) => DataCell(
-                                InkWell(
-                                  onTap: () => edit(e, i + 1),
-                                  child: Text(
-                                    codes[key(e.id, i + 1)] ?? '사',
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                          .toList(),
-                    ),
+          const SizedBox(height: 20),
+          if (employees.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
+              child: Center(
+                child: Text(
+                  '표시할 직원이 없습니다.',
+                  style: TheWeTextStyle.body.copyWith(
+                    color: TheWeColor.black500,
                   ),
-                ],
-              );
-              return Column(
-                children: [
-                  table(employees.sublist(0, split), '위 표'),
-                  const SizedBox(height: 18),
-                  if (split < employees.length)
-                    table(employees.sublist(split), '아래 표'),
-                ],
-              );
-            },
-          ),
+                ),
+              ),
+            )
+          else
+            buildReport(),
         ],
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +7,7 @@ import 'package:the_we_system/features/approval/presentation/controllers/approva
 import 'package:the_we_system/features/approval/presentation/models/approval_local_models.dart';
 import 'package:the_we_system/features/approval/presentation/pages/admin/approval_admin_apps_forms.dart';
 import 'package:the_we_system/features/approval/presentation/pages/approval/approval_draft_page.dart';
+import 'package:the_we_system/features/approval/presentation/pages/approval/approval_draft_toolbar.dart';
 
 class _ApprovalLineTestController extends ApprovalDashboardController {
   _ApprovalLineTestController(this.initialState);
@@ -201,17 +203,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getSize(catalogFinder).width, 220);
 
+    // 창을 줄여도 사용자가 정한 너비(최대 너비 이하)는 그대로 유지한다.
     tester.view.physicalSize = const Size(800, 1100);
     await tester.pumpAndSettle();
-    expect(tester.getSize(catalogFinder).width, 360);
+    expect(tester.getSize(catalogFinder).width, 220);
 
     await tester.dragFrom(
       tester.getRect(resizeHandleFinder).center,
-      const Offset(-40, 0),
+      const Offset(100, 0),
       kind: PointerDeviceKind.mouse,
     );
     await tester.pumpAndSettle();
     expect(tester.getSize(catalogFinder).width, 320);
+
+    // 좁은 창에서는 최대 너비(창 너비 - 440 = 360)를 넘지 않는다.
+    await tester.dragFrom(
+      tester.getRect(resizeHandleFinder).center,
+      const Offset(300, 0),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(catalogFinder).width, 360);
 
     tester.view.physicalSize = const Size(640, 1100);
     await tester.pumpAndSettle();

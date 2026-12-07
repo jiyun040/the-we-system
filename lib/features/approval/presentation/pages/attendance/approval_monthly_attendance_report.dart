@@ -29,7 +29,9 @@ extension _MonthlyReportActions on _MonthlyState {
     dates: [for (var day = 1; day <= days; day++) DateTime(year, month, day)],
     employeeCodes: {
       for (final employee in employees)
-        employee: [for (var day = 1; day <= days; day++) codeFor(employee, day)],
+        employee: [
+          for (var day = 1; day <= days; day++) codeFor(employee, day),
+        ],
     },
   );
 
@@ -56,7 +58,8 @@ extension _MonthlyReportActions on _MonthlyState {
     try {
       final bytes = await report.toPdf();
       await FileSaver.instance.saveFile(
-        name: '${report.year}_${report.month}_'
+        name:
+            '${report.year}_${report.month}_'
             '${selectedGroup == '전체' ? '' : '${selectedGroup}_'}근태관리',
         bytes: bytes,
         fileExtension: 'pdf',
@@ -217,14 +220,26 @@ class _MonthlyReportTable {
     }
 
     return [
-      ['', '', ...dates.map((date) => '${date.day}'),
-        for (final _ in summaryLabels) ''],
-      ['직급', '이름', ...dates.map((date) => _attendanceWeekdays[date.weekday - 1]),
-        ...summaryLabels],
+      [
+        '',
+        '',
+        ...dates.map((date) => '${date.day}'),
+        for (final _ in summaryLabels) '',
+      ],
+      [
+        '직급',
+        '이름',
+        ...dates.map((date) => _attendanceWeekdays[date.weekday - 1]),
+        ...summaryLabels,
+      ],
       ...employeeRows,
-      ['', '합계',
-        for (final count in dailyAttendance) isCodeTable ? '' : _formatTotal(count),
-        ...summaryTotals.map(_formatTotal)],
+      [
+        '',
+        '합계',
+        for (final count in dailyAttendance)
+          isCodeTable ? '' : _formatTotal(count),
+        ...summaryTotals.map(_formatTotal),
+      ],
     ];
   }
 
@@ -237,7 +252,8 @@ class _MonthlyReportTable {
   static String _formatNumber(num value) =>
       value == value.round() ? '${value.round()}' : '$value';
 
-  static String _formatTotal(num value) => value == 0 ? '-' : _formatNumber(value);
+  static String _formatTotal(num value) =>
+      value == 0 ? '-' : _formatNumber(value);
 
   Color colorFor(int row, int column, String value) {
     final dayIndex = column - 2;
@@ -282,13 +298,18 @@ class _MonthlyReportTable {
           children: [
             for (final (column, value) in row.indexed)
               pw.Padding(
-                padding: const pw.EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+                padding: const pw.EdgeInsets.symmetric(
+                  horizontal: 2,
+                  vertical: 3,
+                ),
                 child: pw.Text(
                   value,
                   textAlign: pw.TextAlign.center,
                   maxLines: 1,
                   style: pw.TextStyle(
-                    color: PdfColor.fromInt(colorFor(rowIndex, column, value).toARGB32()),
+                    color: PdfColor.fromInt(
+                      colorFor(rowIndex, column, value).toARGB32(),
+                    ),
                     fontSize: 8,
                     fontWeight: rowIndex < 2 || rowIndex == rows.length - 1
                         ? pw.FontWeight.bold
@@ -369,9 +390,13 @@ class _MonthlyAttendanceGrid extends StatelessWidget {
     List<EmployeeAccount> employees,
   ) {
     final day = column - 1;
-    final editable = table.isCodeTable &&
-        row >= 2 && row < table.rows.length - 1 &&
-        day >= 1 && day <= table.dates.length && canEdit(day);
+    final editable =
+        table.isCodeTable &&
+        row >= 2 &&
+        row < table.rows.length - 1 &&
+        day >= 1 &&
+        day <= table.dates.length &&
+        canEdit(day);
     final cell = Container(
       alignment: Alignment.center,
       height: 27,
@@ -398,4 +423,56 @@ class _MonthlyAttendanceGrid extends StatelessWidget {
       child: cell,
     );
   }
+}
+
+class _AttendanceCodeDialog extends StatefulWidget {
+  const _AttendanceCodeDialog({required this.title, required this.initialCode});
+
+  final String title;
+  final String initialCode;
+
+  @override
+  State<_AttendanceCodeDialog> createState() => _AttendanceCodeDialogState();
+}
+
+class _AttendanceCodeDialogState extends State<_AttendanceCodeDialog> {
+  late String? _code = _attendanceCodeColumns.containsKey(widget.initialCode)
+      ? widget.initialCode
+      : null;
+
+  @override
+  Widget build(BuildContext context) => TheWeModalSurface(
+    maxWidth: 420,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TheWeModalHeader(
+          title: widget.title,
+          onClose: () => Navigator.pop(context),
+        ),
+        const SizedBox(height: 18),
+        TheWeDropdown<String>(
+          key: const ValueKey('monthly-attendance-code-dropdown'),
+          value: _code,
+          labelText: '근태 코드',
+          hintText: '근태 코드를 선택하세요',
+          items: _attendanceCodeColumns.keys.toList(),
+          labelBuilder: (code) => code == _attendanceCodeColumns[code]
+              ? code
+              : '$code (${_attendanceCodeColumns[code]})',
+          onChanged: (value) => setState(() => _code = value),
+        ),
+        const SizedBox(height: 24),
+        TheWeModalActions(
+          secondaryLabel: '취소',
+          primaryLabel: '저장',
+          onSecondaryPressed: () => Navigator.pop(context),
+          onPrimaryPressed: _code == null
+              ? null
+              : () => Navigator.pop(context, _code),
+        ),
+      ],
+    ),
+  );
 }
