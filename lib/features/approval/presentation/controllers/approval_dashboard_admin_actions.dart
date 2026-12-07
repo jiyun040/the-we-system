@@ -397,8 +397,9 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
         .where((item) => item.id == userId)
         .firstOrNull;
     if (account == null) return '퇴사 처리할 직원을 찾지 못했습니다.';
-    if (DateTime.tryParse(retiredAt) == null)
+    if (DateTime.tryParse(retiredAt) == null) {
       return '퇴사일을 YYYY-MM-DD 형식으로 입력해 주세요.';
+    }
     if (reason.trim().isEmpty) return '퇴사 사유를 입력해 주세요.';
     setApprovalDashboardState(
       this,
@@ -435,8 +436,9 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
         .firstOrNull;
     if (account == null) return '재입사 처리할 직원을 찾지 못했습니다.';
     if (reason.trim().isEmpty) return '재입사 사유를 입력해 주세요.';
-    if (DateTime.tryParse(hireDate) == null)
+    if (DateTime.tryParse(hireDate) == null) {
       return '재입사일을 YYYY-MM-DD 형식으로 입력해 주세요.';
+    }
     setApprovalDashboardState(
       this,
       (value) => value.copyWith(

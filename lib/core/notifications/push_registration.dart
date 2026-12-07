@@ -82,14 +82,18 @@ class _PushRegistrationState extends ConsumerState<PushRegistration> {
 
   void _openMessage(RemoteMessage message) {
     final route = message.data['route'];
-    final navigable = route == '/leave' ||
+    final navigable =
+        route == '/leave' ||
         route == '/' ||
         route?.startsWith('/board') == true;
     if (!navigable) {
-      ref.read(approvalDashboardControllerProvider.notifier).reloadRemoteState();
+      ref
+          .read(approvalDashboardControllerProvider.notifier)
+          .reloadRemoteState();
       return;
     }
-    final navigationKey = message.messageId ??
+    final navigationKey =
+        message.messageId ??
         '${route ?? ''}:${message.data['postId'] ?? ''}:${message.data['roomId'] ?? ''}';
     if (!handledNavigationKeys.add(navigationKey)) return;
     if (handledNavigationKeys.length > 100) {
@@ -122,7 +126,9 @@ class _PushRegistrationState extends ConsumerState<PushRegistration> {
           '/notifications/devices',
           data: {'token': token},
         );
-      } on DioException {}
+      } on DioException {
+        // 이전에 등록된 토큰이 없으면 삭제가 실패할 수 있으므로 무시하고 재등록한다.
+      }
       await dio.post<void>(
         '/notifications/devices',
         data: {

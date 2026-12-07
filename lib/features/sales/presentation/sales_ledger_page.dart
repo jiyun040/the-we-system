@@ -252,7 +252,7 @@ class _SalesLedgerPageState extends ConsumerState<SalesLedgerPage> {
         _applyFilters();
       });
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -260,6 +260,7 @@ class _SalesLedgerPageState extends ConsumerState<SalesLedgerPage> {
             ),
           ),
         );
+      }
     }
   }
 
@@ -287,7 +288,7 @@ class _SalesLedgerPageState extends ConsumerState<SalesLedgerPage> {
         _applyFilters();
       });
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -298,6 +299,7 @@ class _SalesLedgerPageState extends ConsumerState<SalesLedgerPage> {
             ),
           ),
         );
+      }
     }
   }
 
@@ -350,7 +352,7 @@ class _SalesLedgerPageState extends ConsumerState<SalesLedgerPage> {
               builder: (_) => const _StatementNoteOptionsDialog(),
             )
           : const <String>{'negotiation'};
-      if (shortSite && noteOptions == null) return;
+      if (!mounted || (shortSite && noteOptions == null)) return;
       final selected = SalesStatement(
         projectName: statement.projectName,
         items: statement.items,
@@ -1120,23 +1122,6 @@ class _LedgerContent extends StatelessWidget {
       tooltip: '다음 달',
     ),
   ];
-
-  List<Widget> _toolbarChildren() => [
-    _searchField(fullWidth: false),
-    const SizedBox(width: 8),
-    Flexible(
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [..._statusChips(), ..._accountingChips()],
-      ),
-    ),
-    const Spacer(),
-    for (final control in _navigationControls()) ...[
-      control,
-      const SizedBox(width: 8),
-    ],
-  ];
 }
 
 class _SummaryCards extends StatelessWidget {
@@ -1490,7 +1475,7 @@ class _StatusPill extends StatelessWidget {
 }
 
 class LedgerEditDialog extends StatefulWidget {
-  const LedgerEditDialog({required this.item, this.onDelete});
+  const LedgerEditDialog({super.key, required this.item, this.onDelete});
 
   final SalesLedgerEntry item;
   final Future<void> Function()? onDelete;
@@ -1957,11 +1942,13 @@ class LedgerEditDialogState extends State<LedgerEditDialog> {
                   },
                   onChanged: (value) => setState(() {
                     issuerSelection = value ?? '협력사';
-                    if (issuerSelection != '직접입력')
+                    if (issuerSelection != '직접입력') {
                       invoiceIssuer.text = issuerSelection;
+                    }
                     if (issuerSelection == '직접입력' &&
-                        ['시공사', '협력사'].contains(invoiceIssuer.text))
+                        ['시공사', '협력사'].contains(invoiceIssuer.text)) {
                       invoiceIssuer.clear();
+                    }
                   }),
                 ),
                 width: double.infinity,
@@ -2224,9 +2211,6 @@ bool _isOverdueUnpaid(SalesLedgerEntry item) {
 }
 
 String _issuerType(SalesLedgerEntry item) => item.invoiceIssuerType;
-
-Color _issuerColor(SalesLedgerEntry item) =>
-    item.invoiceIssuerType == '시공사' ? TheWeColor.blue300 : TheWeColor.green;
 
 Widget _editAmountRow(String label, String value, {bool bold = false}) =>
     Padding(

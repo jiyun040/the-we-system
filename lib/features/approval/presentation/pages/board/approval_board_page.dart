@@ -90,8 +90,9 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
           for (final post in candidates) {
             final postId = post['id']?.toString();
             if (postId == null ||
-                prefs.getString('board-room-$roomId') == postId)
+                prefs.getString('board-room-$roomId') == postId) {
               continue;
+            }
             if (newest == null ||
                 _createdAt(post).isAfter(_createdAt(newest))) {
               newest = post;
@@ -494,7 +495,7 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                           'userIds': targetMode == 'employee'
                               ? selectedUserIds.toList()
                               : <String>[],
-                          if (roomId != null) 'roomId': roomId,
+                          'roomId': ?roomId,
                           'attachments': files
                               .map((file) => file.toJson())
                               .toList(),
@@ -573,6 +574,7 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
     if (roomId != null) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('board-room-$roomId', post['id'].toString());
+      if (!mounted) return;
     }
     final attachments = (post['attachments'] as List<dynamic>? ?? const [])
         .whereType<Map>()

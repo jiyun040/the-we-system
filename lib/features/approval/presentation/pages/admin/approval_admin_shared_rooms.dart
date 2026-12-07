@@ -36,13 +36,14 @@ class _AdminSharedRoomsState extends ConsumerState<AdminSharedRooms> {
       final response = await ref
           .read<Dio>(dioProvider)
           .get<Map<String, dynamic>>('/board/rooms');
-      if (mounted)
+      if (mounted) {
         setState(
           () => rooms = (response.data?['rooms'] as List<dynamic>? ?? const [])
               .whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
               .toList(),
         );
+      }
     } catch (_) {}
   }
 
@@ -56,8 +57,9 @@ class _AdminSharedRoomsState extends ConsumerState<AdminSharedRooms> {
     if (name.text.trim().isEmpty ||
         (target == _ShareTarget.department
             ? departments.isEmpty
-            : users.isEmpty))
+            : users.isEmpty)) {
       return;
+    }
     setState(() => saving = true);
     try {
       await ref
@@ -83,7 +85,6 @@ class _AdminSharedRoomsState extends ConsumerState<AdminSharedRooms> {
         });
         await _loadRooms();
       }
-    } on DioException {
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -322,8 +323,9 @@ class _AdminSharedRoomsState extends ConsumerState<AdminSharedRooms> {
                   if (name.text.trim().isEmpty ||
                       (target == _ShareTarget.department
                           ? departments.isEmpty
-                          : users.isEmpty))
+                          : users.isEmpty)) {
                     return;
+                  }
                   await create();
                   if (dialogContext.mounted) Navigator.pop(dialogContext);
                 },
@@ -468,10 +470,11 @@ class _AdminSharedRoomPermissionsState
   void initState() {
     super.initState();
     rooms = List<Map<String, dynamic>>.from(widget.initialRooms);
-    if (rooms.isEmpty)
+    if (rooms.isEmpty) {
       _load();
-    else
+    } else {
       loading = false;
+    }
   }
 
   Future<void> _load() async {
@@ -482,7 +485,7 @@ class _AdminSharedRoomPermissionsState
             '/board/rooms',
             queryParameters: {'includeDepartments': true},
           );
-      if (mounted)
+      if (mounted) {
         setState(() {
           rooms = (response.data?['rooms'] as List<dynamic>? ?? const [])
               .whereType<Map>()
@@ -490,12 +493,14 @@ class _AdminSharedRoomPermissionsState
               .toList();
           loading = false;
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           loading = false;
           loadError = '자료공유 방 목록을 불러오지 못했습니다.';
         });
+      }
     }
   }
 
@@ -531,10 +536,11 @@ class _AdminSharedRoomPermissionsState
       }
       pendingMembers.clear();
       await _load();
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text('권한이 저장되었습니다.')));
+      }
     } catch (_) {
       if (mounted) setState(() => loadError = '권한을 저장하지 못했습니다.');
     }

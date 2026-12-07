@@ -46,10 +46,12 @@ String statementItemNote(
 }) {
   final days = statementUsageDays(item);
   final parts = <String>[];
-  if (options.contains('note') && item.note.trim().isNotEmpty)
+  if (options.contains('note') && item.note.trim().isNotEmpty) {
     parts.add(item.note.trim());
-  if (options.contains('days') && days != null && days != 30)
+  }
+  if (options.contains('days') && days != null && days != 30) {
     parts.add('$days일');
+  }
   return parts.join(' / ');
 }
 
