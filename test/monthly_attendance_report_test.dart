@@ -39,14 +39,22 @@ const _accounts = [
   ),
 ];
 
-Dio _attendanceApi(List<RequestOptions> requests) {
+Dio _attendanceApi(
+  List<RequestOptions> requests, {
+  List<Map<String, dynamic>> calendarEvents = const [],
+}) {
   final dio = Dio();
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) {
         requests.add(options);
         handler.resolve(
-          Response(requestOptions: options, data: {'records': []}),
+          Response(
+            requestOptions: options,
+            data: options.path == '/calendar/events'
+                ? {'events': calendarEvents}
+                : {'records': []},
+          ),
         );
       },
     ),
@@ -58,6 +66,7 @@ Future<void> _pump(
   WidgetTester tester,
   List<RequestOptions> requests, {
   Size size = const Size(1800, 1400),
+  List<Map<String, dynamic>> calendarEvents = const [],
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -84,7 +93,11 @@ Future<void> _pump(
   );
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [dioProvider.overrideWithValue(_attendanceApi(requests))],
+      overrides: [
+        dioProvider.overrideWithValue(
+          _attendanceApi(requests, calendarEvents: calendarEvents),
+        ),
+      ],
       child: MaterialApp.router(routerConfig: router),
     ),
   );
@@ -141,6 +154,59 @@ void main() {
             .getRect(find.byKey(const ValueKey('monthly-attendance-year')))
             .right,
       ),
+    );
+  });
+
+  test('캘린더 휴가 제목에서 기록부 근태 코드를 만든다', () {
+    expect(leaveCodeForCalendarTitle('대표직원 반차', '대표직원'), '반');
+    expect(leaveCodeForCalendarTitle('대표직원 연차', '대표직원'), '연');
+    expect(leaveCodeForCalendarTitle('대표직원 월차', '대표직원'), '연');
+    expect(leaveCodeForCalendarTitle('대표직원 경조 휴가', '대표직원'), '연');
+  });
+
+  testWidgets('캘린더에 표시된 연차·반차를 기록부에 반영한다', (tester) async {
+    final now = DateTime.now();
+    String date(int day) =>
+        DateTime(now.year, now.month, day).toIso8601String().substring(0, 10);
+    await _pump(
+      tester,
+      [],
+      calendarEvents: [
+        {
+          'id': 'leave-1',
+          'kind': 'leave',
+          'authorId': 'ceo',
+          'authorName': '대표직원',
+          'title': '대표직원 연차',
+          'date': date(1),
+          'visibleDates': [date(1)],
+        },
+        {
+          'id': 'leave-2',
+          'kind': 'leave',
+          'authorId': 'field',
+          'authorName': '현장직원',
+          'title': '현장직원 반차',
+          'date': date(1),
+          'visibleDates': [date(1)],
+        },
+        {
+          'id': 'event-1',
+          'kind': 'schedule',
+          'authorId': 'ceo',
+          'title': '회의',
+          'date': date(1),
+        },
+      ],
+    );
+
+    expect(find.text('연'), findsOneWidget);
+    expect(find.text('반'), findsOneWidget);
+    expect(find.text('3.5'), findsOneWidget);
+    // 캘린더 휴가에서 온 칸은 기록부에서 직접 바꾸지 않는다.
+    expect(
+      find.byKey(const ValueKey('monthly-attendance-ceo-1')),
+      findsNothing,
     );
   });
 

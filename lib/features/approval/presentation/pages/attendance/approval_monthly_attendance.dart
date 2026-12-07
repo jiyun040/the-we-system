@@ -23,6 +23,8 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
   int month = DateTime.now().month;
   String group = '전체';
   final codes = <String, String>{};
+
+  final leaveCodes = <String, String>{};
   final groups = const ['전체', '우리기술 본사', '현장직', '더우리기술'];
 
   int get days => DateTime(year, month + 1, 0).day;
@@ -43,6 +45,50 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
   }
 
   Future<void> load() async {
+    await Future.wait([_loadRecords(), _loadCalendarLeaves()]);
+  }
+
+  Future<void> _loadCalendarLeaves() async {
+    final requestedYear = year;
+    final requestedMonth = month;
+    try {
+      final response = await ref
+          .read(dioProvider)
+          .get<Map<String, dynamic>>('/calendar/events');
+      final rows = response.data?['events'] as List<dynamic>? ?? const [];
+      final next = <String, String>{};
+      for (final row in rows) {
+        if (row is! Map || row['kind'] != 'leave') continue;
+        final employeeId = row['authorId']?.toString() ?? '';
+        if (employeeId.isEmpty) continue;
+        final code = leaveCodeForCalendarTitle(
+          row['title']?.toString() ?? '',
+          row['authorName']?.toString() ?? '',
+        );
+        final dates = (row['visibleDates'] as List<dynamic>? ?? const [])
+            .map((value) => DateTime.tryParse('$value'))
+            .whereType<DateTime>();
+        for (final date in dates) {
+          if (date.year != requestedYear || date.month != requestedMonth) {
+            continue;
+          }
+          next[key(employeeId, date.day)] = code;
+        }
+      }
+      if (!mounted || requestedYear != year || requestedMonth != month) return;
+      setState(() {
+        leaveCodes
+          ..clear()
+          ..addAll(next);
+      });
+    } catch (_) {
+      if (mounted) {
+        showTheWeSnackBar(context, message: '캘린더 휴가 일정을 불러오지 못했습니다.');
+      }
+    }
+  }
+
+  Future<void> _loadRecords() async {
     try {
       final response = await ref
           .read(dioProvider)
@@ -82,6 +128,7 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
       if (nextMonth != null) month = nextMonth;
       if (nextGroup != null) group = nextGroup;
       codes.clear();
+      leaveCodes.clear();
     });
     await load();
   }

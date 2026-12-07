@@ -1,5 +1,16 @@
 part of 'approval_monthly_attendance.dart';
 
+@visibleForTesting
+String leaveCodeForCalendarTitle(String title, String employeeName) {
+  final name = employeeName.trim();
+  final type =
+      (name.isNotEmpty && title.startsWith(name)
+              ? title.substring(name.length)
+              : title)
+          .trim();
+  return type.contains('반차') ? '반' : '연';
+}
+
 const _attendanceWeekdays = ['월', '화', '수', '목', '금', '토', '일'];
 const _attendanceCodeColumns = <String, String>{
   '사': '사무실',
@@ -15,7 +26,12 @@ extension _MonthlyReportActions on _MonthlyState {
     DateTime(year, month, day),
   ).isAfter(DateUtils.dateOnly(DateTime.now()));
 
+  bool isLeaveDay(EmployeeAccount employee, int day) =>
+      leaveCodes.containsKey(key(employee.id, day));
+
   String codeFor(EmployeeAccount employee, int day) {
+    final leaveCode = leaveCodes[key(employee.id, day)];
+    if (leaveCode != null) return leaveCode;
     final savedCode = codes[key(employee.id, day)];
     if (savedCode != null) return savedCode;
     if (isFutureDay(day)) return '';
@@ -44,7 +60,8 @@ extension _MonthlyReportActions on _MonthlyState {
           if (table.isCodeTable) const SizedBox(height: 20),
           _MonthlyAttendanceGrid(
             table: table,
-            canEdit: (day) => !isFutureDay(day),
+            canEdit: (employee, day) =>
+                !isFutureDay(day) && !isLeaveDay(employee, day),
             onEdit: edit,
           ),
         ],
@@ -331,7 +348,7 @@ class _MonthlyAttendanceGrid extends StatelessWidget {
   });
 
   final _MonthlyReportTable table;
-  final bool Function(int day) canEdit;
+  final bool Function(EmployeeAccount employee, int day) canEdit;
   final void Function(EmployeeAccount employee, int day) onEdit;
 
   @override
@@ -396,7 +413,7 @@ class _MonthlyAttendanceGrid extends StatelessWidget {
         row < table.rows.length - 1 &&
         day >= 1 &&
         day <= table.dates.length &&
-        canEdit(day);
+        canEdit(employees[row - 2], day);
     final cell = Container(
       alignment: Alignment.center,
       height: 27,
