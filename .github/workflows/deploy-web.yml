@@ -47,7 +47,7 @@ jobs:
           sudo nginx -t
           # A fresh VM may have nginx installed but inactive; reload does
           # nothing in that case. Ensure the service is running and survives
-          # reboots, then verify that the local HTTP listener responds.
+          # reboots, then verify that the local HTTPS listener responds.
           sudo systemctl enable --now nginx
           sudo systemctl reload nginx
-          curl --fail --silent --show-error --max-time 10 -H 'Host: the-we-erp.cloud' http://127.0.0.1/ >/dev/null
+          curl --fail --silent --show-error --max-time 10 --resolve the-we-erp.cloud:443:127.0.0.1 https://the-we-erp.cloud/ >/dev/null
