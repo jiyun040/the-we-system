@@ -16,82 +16,159 @@ Future<void> showApprovalDecisionDialog(
   required String action,
   required Future<void> Function(String rejectionReason) onConfirm,
 }) {
-  final rejectionReasonController = TextEditingController(text: '');
-
   return showDialog<void>(
     context: context,
-    builder: (context) => TheWeModalSurface(
-      maxWidth: 640,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TheWeModalHeader(
-            title: '$action하기',
-            onClose: () => Navigator.of(context).pop(),
-          ),
-          const SizedBox(height: 18),
-          SizedBox(
-            width: 600,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ApprovalDialogInfoRow(label: '결재문서명', value: document.title),
-                const SizedBox(height: 20),
-                Text(
-                  action == '반려' ? '반려 사유' : '결재의견',
-                  style: TheWeTextStyle.body,
-                ),
-                const SizedBox(height: 8),
-                CustomTextFormField(
-                  controller: rejectionReasonController,
-                  minLines: 5,
-                  maxLines: 5,
-                  decoration: InputDecoration(
-                    hintText: action == '반려'
-                        ? '반려 사유를 입력해 주세요.'
-                        : '의견을 작성해 주세요.',
-                  ),
-                ),
-                if (action == '반려') ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    '반려 시 기안자에게 수정 요청 알림이 발송됩니다.',
-                    style: TheWeTextStyle.caption.copyWith(
-                      color: TheWeColor.pink,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
-          TheWeModalActions(
-            primaryLabel: action,
-            secondaryLabel: '취소',
-            primaryColor: action == '승인' ? TheWeColor.blue300 : TheWeColor.pink,
-            onPrimaryPressed: () async {
-              final rejectionReason = rejectionReasonController.text.trim();
-              if (action == '반려' && rejectionReason.isEmpty) {
-                showTheWeSnackBar(
-                  context,
-                  message: '반려 사유를 입력해 주세요.',
-                  type: TheWeSnackBarType.error,
-                );
-                return;
-              }
-              await onConfirm(rejectionReason);
-              if (context.mounted) {
-                Navigator.of(context).pop();
-              }
-            },
-            onSecondaryPressed: () => Navigator.of(context).pop(),
-          ),
-        ],
-      ),
+    builder: (context) => ApprovalDecisionDialog(
+      document: document,
+      action: action,
+      onConfirm: onConfirm,
     ),
   );
+}
+
+class ApprovalDecisionDialog extends StatefulWidget {
+  const ApprovalDecisionDialog({
+    super.key,
+    required this.document,
+    required this.action,
+    required this.onConfirm,
+  });
+
+  final ApprovalDocument document;
+  final String action;
+  final Future<void> Function(String rejectionReason) onConfirm;
+
+  @override
+  State<ApprovalDecisionDialog> createState() => _ApprovalDecisionDialogState();
+}
+
+class _ApprovalDecisionDialogState extends State<ApprovalDecisionDialog> {
+  final _reasonController = TextEditingController();
+  bool _submitting = false;
+  String? _errorText;
+
+  bool get _isReject => widget.action == '반려';
+
+  @override
+  void dispose() {
+    _reasonController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirm() async {
+    if (_submitting) return;
+    final rejectionReason = _reasonController.text.trim();
+    if (_isReject && rejectionReason.isEmpty) {
+      setState(() => _errorText = '반려 사유를 입력해 주세요.');
+      return;
+    }
+    setState(() {
+      _submitting = true;
+      _errorText = null;
+    });
+    try {
+      await widget.onConfirm(rejectionReason);
+    } finally {
+      if (mounted) Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_submitting,
+      child: TheWeModalSurface(
+        maxWidth: 640,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TheWeModalHeader(
+              title: '${widget.action}하기',
+              onClose: _submitting ? null : () => Navigator.of(context).pop(),
+            ),
+            const SizedBox(height: 18),
+            SizedBox(
+              width: 600,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ApprovalDialogInfoRow(
+                    label: '결재문서명',
+                    value: widget.document.title,
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    _isReject ? '반려 사유' : '결재의견',
+                    style: TheWeTextStyle.body,
+                  ),
+                  const SizedBox(height: 8),
+                  CustomTextFormField(
+                    controller: _reasonController,
+                    readOnly: _submitting,
+                    minLines: 5,
+                    maxLines: 5,
+                    onChanged: (_) {
+                      if (_errorText != null) {
+                        setState(() => _errorText = null);
+                      }
+                    },
+                    decoration: InputDecoration(
+                      hintText: _isReject ? '반려 사유를 입력해 주세요.' : '의견을 작성해 주세요.',
+                    ),
+                  ),
+                  if (_errorText != null) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          size: 16,
+                          color: TheWeColor.danger,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            _errorText!,
+                            style: TheWeTextStyle.caption.copyWith(
+                              color: TheWeColor.danger,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (_isReject) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      '반려 시 기안자에게 수정 요청 알림이 발송됩니다.',
+                      style: TheWeTextStyle.caption.copyWith(
+                        color: TheWeColor.pink,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            TheWeModalActions(
+              primaryLabel: _submitting ? '처리 중...' : widget.action,
+              secondaryLabel: '취소',
+              primaryColor: widget.action == '승인'
+                  ? TheWeColor.blue300
+                  : TheWeColor.pink,
+              onPrimaryPressed: _submitting ? null : _confirm,
+              onSecondaryPressed: _submitting
+                  ? null
+                  : () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 Future<ApprovalFormTemplate?> showDraftFormSelectionDialog(

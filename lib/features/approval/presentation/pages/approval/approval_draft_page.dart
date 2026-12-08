@@ -55,6 +55,8 @@ class _ApprovalDraftPageState extends ConsumerState<ApprovalDraftPage> {
   bool initialized = false;
   Timer? _autosaveTimer;
   bool _dirty = false;
+  bool _requesting = false;
+  Future<void>? _autosaveInFlight;
 
   @override
   void initState() {
@@ -76,17 +78,38 @@ class _ApprovalDraftPageState extends ConsumerState<ApprovalDraftPage> {
   void _markDirty() {
     if (!initialized) return;
     _dirty = true;
-    _autosaveTimer ??= Timer.periodic(const Duration(seconds: 10), (_) async {
+    _autosaveTimer ??= Timer.periodic(const Duration(seconds: 10), (_) {
       if (!_dirty || !mounted || selectedFormId == null) return;
+      if (_requesting || _autosaveInFlight != null) return;
       _dirty = false;
-      await ref.read(approvalDashboardControllerProvider.notifier).saveDraft(
-        formId: selectedFormId!, documentId: editingDocumentId,
-        title: titleController.text.trim(), content: contentController.text.trim(),
-        linkedDocuments: linkedDocuments, attachments: attachments,
-        departmentVisible: departmentVisible, formFields: formFields,
-        lineItems: lineItems, approvalLineId: selectedApprovalLineId,
-      );
+      final autosave = _autosave();
+      _autosaveInFlight = autosave;
+      autosave.whenComplete(() {
+        if (identical(_autosaveInFlight, autosave)) _autosaveInFlight = null;
+      });
     });
+  }
+
+  Future<void> _autosave() async {
+    final id = await ref
+        .read(approvalDashboardControllerProvider.notifier)
+        .saveDraft(
+          formId: selectedFormId!,
+          documentId: editingDocumentId,
+          title: titleController.text.trim(),
+          content: contentController.text.trim(),
+          linkedDocuments: linkedDocuments,
+          attachments: attachments,
+          departmentVisible: departmentVisible,
+          formFields: formFields,
+          lineItems: lineItems,
+          approvalLineId: selectedApprovalLineId,
+        );
+    // 자동 저장으로 만든 임시 문서를 기억해야 다음 저장·결재요청이
+    // 새 문서를 또 만들지 않고 같은 문서를 갱신한다.
+    if (id != null && mounted) {
+      setState(() => editingDocumentId = id);
+    }
   }
 
   @override
@@ -190,6 +213,7 @@ class _ApprovalDraftPageState extends ConsumerState<ApprovalDraftPage> {
                 ApprovalDraftToolbar(
                   document: draftDocument,
                   canRequest: selectedFormId != null,
+                  requesting: _requesting,
                   onPreview: () => _showPreview(context, draftDocument),
                   onRequest: () => _requestApproval(draftDocument),
                   onSave: _saveDraft,
@@ -482,6 +506,12 @@ class _ApprovalDraftPageState extends ConsumerState<ApprovalDraftPage> {
       return;
     }
 
+    if (_requesting) return;
+    setState(() => _requesting = true);
+    final pendingAutosave = _autosaveInFlight;
+    if (pendingAutosave != null) await pendingAutosave;
+    if (!mounted) return;
+
     final id = await ref
         .read(approvalDashboardControllerProvider.notifier)
         .requestApproval(
@@ -500,9 +530,15 @@ class _ApprovalDraftPageState extends ConsumerState<ApprovalDraftPage> {
             lineItems: lineItems,
           ),
         );
-    if (id != null && mounted) {
-      context.goNamed(AppRouteName.detail, pathParameters: {'id': id});
+    if (!mounted) return;
+    if (id == null) {
+      setState(() => _requesting = false);
+      return;
     }
+    _autosaveTimer?.cancel();
+    _autosaveTimer = null;
+    _dirty = false;
+    context.goNamed(AppRouteName.detail, pathParameters: {'id': id});
   }
 
   String _draftToday() => DateTime.now().toIso8601String().substring(0, 10);

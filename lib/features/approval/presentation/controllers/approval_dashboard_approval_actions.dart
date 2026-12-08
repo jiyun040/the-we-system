@@ -1,6 +1,8 @@
 import 'package:the_we_system/features/approval/presentation/controllers/approval_provider_helpers.dart';
 import 'package:the_we_system/features/approval/presentation/controllers/approval_providers.dart';
 
+const approvalPostActionRefreshTimeout = Duration(seconds: 3);
+
 extension ApprovalDashboardApprovalActions on ApprovalDashboardController {
   Future<void> updateMaterialPhotos(
     String documentId,
@@ -27,14 +29,12 @@ extension ApprovalDashboardApprovalActions on ApprovalDashboardController {
     }
   }
 
-  Future<void> approveDocument(
+  Future<bool> approveDocument(
     String documentId, {
     required String action,
     required String rejectionReason,
   }) async {
     try {
-      // Leave approval documents use the public leave request id directly
-      // (for example, LEAVE-260929-76C8B6).
       if (documentId.startsWith('LEAVE-')) {
         final leaveId = documentId.startsWith('LEAVE-DOC-')
             ? documentId.substring('LEAVE-DOC-'.length)
@@ -44,18 +44,24 @@ extension ApprovalDashboardApprovalActions on ApprovalDashboardController {
           approve: action != '반려',
           rejectionReason: rejectionReason,
         );
-        await reloadRemoteState();
-        return;
+      } else {
+        final document = await api.actOnDocument(
+          documentId,
+          approve: action != '반려',
+          rejectionReason: rejectionReason,
+        );
+        replaceApprovalDocument(this, document);
+        return true;
       }
-      final document = await api.actOnDocument(
-        documentId,
-        approve: action != '반려',
-        rejectionReason: rejectionReason,
-      );
-      replaceApprovalDocument(this, document);
     } catch (error) {
       reportOperationError(error, fallback: '결재 처리를 완료하지 못했습니다.');
+      return false;
     }
+    await refreshInBackground().timeout(
+      approvalPostActionRefreshTimeout,
+      onTimeout: () {},
+    );
+    return true;
   }
 
   Future<void> cancelSubmission(String documentId) async {

@@ -204,19 +204,32 @@ class ApprovalDashboardState {
     return forms.take(5).toList();
   }
 
+  static final Expando<List<ApprovalDocument>> _visibleDocumentsCache =
+      Expando<List<ApprovalDocument>>('visibleDocuments');
+
   List<ApprovalDocument> get visibleDocuments {
     final user = currentUser;
     if (user == null) {
       return const [];
     }
 
+    return _visibleDocumentsCache[this] ??= List.unmodifiable(
+      _computeVisibleDocuments(user),
+    );
+  }
+
+  List<ApprovalDocument> _computeVisibleDocuments(EmployeeAccount user) {
+    final templateCategories = <String, String>{};
+    for (final template in formTemplates) {
+      templateCategories.putIfAbsent(template.name, () => template.category);
+    }
     return documents.where((document) {
       final isDrafter = document.drafter == user.name;
       final isApprover = document.steps.any((step) => step.name == user.name);
       if (document.status == '작성중') {
         return isDrafter;
       }
-      final category = documentCategory(document);
+      final category = _documentCategory(document, templateCategories);
       final hasCategoryAccess =
           isDocumentCategoryOrganizationWide(category) ||
           (documentCategoryViewerIds[category]?.contains(user.id) ?? false);
@@ -232,7 +245,18 @@ class ApprovalDashboardState {
     final template = formTemplates
         .where((item) => item.name == document.form)
         .firstOrNull;
-    final category = template?.category ?? '';
+    return _fallbackDocumentCategory(document, template?.category ?? '');
+  }
+
+  String _documentCategory(
+    ApprovalDocument document,
+    Map<String, String> templateCategories,
+  ) => _fallbackDocumentCategory(
+    document,
+    templateCategories[document.form] ?? '',
+  );
+
+  String _fallbackDocumentCategory(ApprovalDocument document, String category) {
     if (category.isNotEmpty) return category;
     if (document.documentLayout == ApprovalDocumentLayout.payroll ||
         document.documentLayout == ApprovalDocumentLayout.expense ||

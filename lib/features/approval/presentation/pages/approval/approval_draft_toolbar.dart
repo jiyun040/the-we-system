@@ -10,6 +10,7 @@ class ApprovalDraftToolbar extends StatelessWidget {
     required this.onRequest,
     required this.onSave,
     required this.canRequest,
+    this.requesting = false,
   });
 
   final ApprovalDocument document;
@@ -17,6 +18,8 @@ class ApprovalDraftToolbar extends StatelessWidget {
   final VoidCallback onRequest;
   final VoidCallback onSave;
   final bool canRequest;
+
+  final bool requesting;
 
   @override
   Widget build(BuildContext context) {
@@ -47,8 +50,8 @@ class ApprovalDraftToolbar extends StatelessWidget {
               if (canRequest)
                 _DraftAction(
                   icon: Icons.edit_note,
-                  label: '결재요청',
-                  onPressed: onRequest,
+                  label: requesting ? '결재요청 중...' : '결재요청',
+                  onPressed: requesting ? null : onRequest,
                 ),
               _DraftAction(
                 icon: Icons.save_alt,
@@ -94,7 +97,7 @@ class _DraftAction extends StatelessWidget {
 
   final IconData icon;
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {

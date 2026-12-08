@@ -177,6 +177,7 @@ final approvalTemplateProvider = Provider.family<ApprovalFormTemplate?, String>(
 class ApprovalDashboardController
     extends AsyncNotifier<ApprovalDashboardState> {
   Future<void>? _bootstrapRequest;
+  Future<void>? _backgroundRefreshRequest;
   ApprovalDashboardState? get currentDashboardState => state.asData?.value;
 
   TheWeApiService get api => ref.read(theWeApiServiceProvider);
@@ -219,8 +220,20 @@ class ApprovalDashboardController
     }
   }
 
-  Future<void> refreshInBackground() async {
-    if (currentDashboardState?.isAuthenticated != true) return;
+  Future<void> refreshInBackground() {
+    if (currentDashboardState?.isAuthenticated != true) return Future.value();
+    final existing = _backgroundRefreshRequest ?? _bootstrapRequest;
+    if (existing != null) return existing.catchError((_) {});
+    final request = _refreshInBackground();
+    _backgroundRefreshRequest = request;
+    return request.whenComplete(() {
+      if (identical(_backgroundRefreshRequest, request)) {
+        _backgroundRefreshRequest = null;
+      }
+    });
+  }
+
+  Future<void> _refreshInBackground() async {
     try {
       final remote = await api.fetchBootstrap();
       final current = currentDashboardState;
