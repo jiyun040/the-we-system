@@ -12,6 +12,7 @@ import 'package:the_we_system/common/components/the_we_snack_bar.dart';
 import 'package:the_we_system/common/components/rejected_approval_alert.dart';
 import 'package:the_we_system/common/theme/the_we_theme.dart';
 import 'package:the_we_system/core/platform/app_zoom_wheel_bridge.dart';
+import 'package:the_we_system/core/platform/foreground_refresh_timer.dart';
 import 'package:the_we_system/core/router/app_router.dart';
 import 'package:the_we_system/core/notifications/push_registration.dart';
 import 'package:the_we_system/features/approval/presentation/controllers/approval_providers.dart';
@@ -120,7 +121,7 @@ class _AppInteractionLayer extends ConsumerStatefulWidget {
 
 class _AppInteractionLayerState extends ConsumerState<_AppInteractionLayer> {
   late final AppZoomWheelDisposer _removeWebZoomWheelHandler;
-  late final Timer _backgroundRefreshTimer;
+  late final ForegroundRefreshTimer _backgroundRefreshTimer;
 
   @override
   void initState() {
@@ -129,22 +130,26 @@ class _AppInteractionLayerState extends ConsumerState<_AppInteractionLayer> {
       if (!mounted) return;
       ref.read(approvalDashboardControllerProvider.notifier).adjustZoom(delta);
     });
-    _backgroundRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      final dashboardState = ref
-          .read(approvalDashboardControllerProvider)
-          .asData
-          ?.value;
-      if (dashboardState?.isAuthenticated != true) return;
-      ref
-          .read(approvalDashboardControllerProvider.notifier)
-          .refreshInBackground();
-    });
+    _backgroundRefreshTimer = ForegroundRefreshTimer(
+      interval: const Duration(seconds: 30),
+      onRefresh: () {
+        if (!mounted) return;
+        final dashboardState = ref
+            .read(approvalDashboardControllerProvider)
+            .asData
+            ?.value;
+        if (dashboardState?.isAuthenticated != true) return;
+        ref
+            .read(approvalDashboardControllerProvider.notifier)
+            .refreshInBackground();
+      },
+    );
   }
 
   @override
   void dispose() {
     _removeWebZoomWheelHandler();
-    _backgroundRefreshTimer.cancel();
+    _backgroundRefreshTimer.dispose();
     super.dispose();
   }
 
