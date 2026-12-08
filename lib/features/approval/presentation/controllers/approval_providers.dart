@@ -263,6 +263,7 @@ class ApprovalDashboardController
           restrictedDocumentIds: remote.restrictedDocumentIds,
           leaveRequests: remote.leaveRequests,
           acknowledgedLeaveRequestIds: remote.acknowledgedLeaveRequestIds,
+          acknowledgedLeaveRejectionIds: remote.acknowledgedLeaveRejectionIds,
         ),
       );
     } catch (_) {
@@ -344,6 +345,7 @@ ApprovalDashboardState _remoteState(
     leaveRequests: remote.leaveRequests,
     notices: remote.notices,
     acknowledgedLeaveRequestIds: remote.acknowledgedLeaveRequestIds,
+    acknowledgedLeaveRejectionIds: remote.acknowledgedLeaveRejectionIds,
     portalName: remote.portalName,
     customLogoBytes: remote.customLogoBytes,
     customLogoFileName: remote.customLogoFileName,

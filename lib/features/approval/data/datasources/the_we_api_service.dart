@@ -21,6 +21,7 @@ class RemoteBootstrapData {
     required this.leaveRequests,
     required this.notices,
     required this.acknowledgedLeaveRequestIds,
+    this.acknowledgedLeaveRejectionIds = const <String>{},
     required this.portalName,
     required this.annualLeaveByYear,
     required this.monthlyLeavePerMonth,
@@ -46,6 +47,7 @@ class RemoteBootstrapData {
   final List<LeaveRequest> leaveRequests;
   final List<PortalNotice> notices;
   final Set<String> acknowledgedLeaveRequestIds;
+  final Set<String> acknowledgedLeaveRejectionIds;
   final String portalName;
   final Map<int, int> annualLeaveByYear;
   final int monthlyLeavePerMonth;
@@ -269,6 +271,9 @@ class TheWeApiService {
       acknowledgedLeaveRequestIds: _strings(
         data['acknowledgedLeaveRequestIds'],
       ).toSet(),
+      acknowledgedLeaveRejectionIds: _strings(
+        data['acknowledgedLeaveRejectionIds'],
+      ).toSet(),
       portalName: _erpPortalName(settings['portalName']?.toString()),
       annualLeaveByYear: _intMap(settings['annualLeaveByYear']),
       monthlyLeavePerMonth: _integer(settings['monthlyLeavePerMonth'], 1),
@@ -433,6 +438,13 @@ class TheWeApiService {
   Future<void> acknowledgeLeave(String id) => _guard(() async {
     await _dio.post<Map<String, dynamic>>(
       '/leave/requests/$id/acknowledge',
+      data: const <String, dynamic>{},
+    );
+  });
+
+  Future<void> acknowledgeLeaveRejection(String id) => _guard(() async {
+    await _dio.post<Map<String, dynamic>>(
+      '/leave/requests/$id/acknowledge-rejection',
       data: const <String, dynamic>{},
     );
   });

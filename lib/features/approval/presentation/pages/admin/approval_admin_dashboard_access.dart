@@ -162,7 +162,13 @@ class AdminDashboard extends ConsumerWidget {
         ),
         if (rejectionAlerts.isNotEmpty) ...[
           const SizedBox(height: 20),
-          _LeaveRejectionAlert(requests: rejectionAlerts, state: state),
+          _LeaveRejectionAlert(
+            requests: rejectionAlerts,
+            state: state,
+            onAcknowledge: (request) => ref
+                .read(approvalDashboardControllerProvider.notifier)
+                .acknowledgeLeaveRejection(request.id),
+          ),
         ],
         SizedBox(height: rejectionAlerts.isEmpty ? (mobile ? 22 : 28) : 22),
         Text(
@@ -277,11 +283,31 @@ class AdminDashboard extends ConsumerWidget {
   }
 }
 
-class _LeaveRejectionAlert extends StatelessWidget {
-  const _LeaveRejectionAlert({required this.requests, required this.state});
+class _LeaveRejectionAlert extends StatefulWidget {
+  const _LeaveRejectionAlert({
+    required this.requests,
+    required this.state,
+    required this.onAcknowledge,
+  });
 
   final List<LeaveRequest> requests;
   final ApprovalDashboardState state;
+  final Future<bool> Function(LeaveRequest request) onAcknowledge;
+
+  @override
+  State<_LeaveRejectionAlert> createState() => _LeaveRejectionAlertState();
+}
+
+class _LeaveRejectionAlertState extends State<_LeaveRejectionAlert> {
+  final Set<String> _acknowledging = <String>{};
+
+  Future<void> _acknowledge(LeaveRequest request) async {
+    if (!_acknowledging.add(request.id)) return;
+    setState(() {});
+    await widget.onAcknowledge(request);
+    if (!mounted) return;
+    setState(() => _acknowledging.remove(request.id));
+  }
 
   @override
   Widget build(BuildContext context) => Container(
@@ -297,10 +323,28 @@ class _LeaveRejectionAlert extends StatelessWidget {
       children: [
         Text('휴가 반려 알림', style: TheWeTextStyle.subtitle),
         const SizedBox(height: 8),
-        for (final request in requests)
-          Text(
-            '${state.leaveManagementAccounts.where((account) => account.id == request.userId).firstOrNull?.name ?? request.userId}: ${request.rejectionReason}',
-            style: TheWeTextStyle.body,
+        for (final request in widget.requests)
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${widget.state.leaveManagementAccounts.where((account) => account.id == request.userId).firstOrNull?.name ?? request.userId}: ${request.rejectionReason}',
+                  style: TheWeTextStyle.body,
+                ),
+              ),
+              const SizedBox(width: 6),
+              TextButton(
+                key: ValueKey('acknowledge-rejected-leave-${request.id}'),
+                onPressed: _acknowledging.contains(request.id)
+                    ? null
+                    : () => _acknowledge(request),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 32),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                child: const Text('확인'),
+              ),
+            ],
           ),
       ],
     ),

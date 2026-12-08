@@ -22,6 +22,7 @@ class ApprovalDashboardState {
     this.restrictedDocumentIds = const <String>{},
     this.leaveRequests = const <LeaveRequest>[],
     this.acknowledgedLeaveRequestIds = const <String>{},
+    this.acknowledgedLeaveRejectionIds = const <String>{},
     this.portalName = '우리기술 ERP',
     this.customLogoBytes,
     this.customLogoFileName,
@@ -62,6 +63,7 @@ class ApprovalDashboardState {
   final Set<String> restrictedDocumentIds;
   final List<LeaveRequest> leaveRequests;
   final Set<String> acknowledgedLeaveRequestIds;
+  final Set<String> acknowledgedLeaveRejectionIds;
   final String portalName;
   final Uint8List? customLogoBytes;
   final String? customLogoFileName;
@@ -95,6 +97,7 @@ class ApprovalDashboardState {
     Set<String>? restrictedDocumentIds,
     List<LeaveRequest>? leaveRequests,
     Set<String>? acknowledgedLeaveRequestIds,
+    Set<String>? acknowledgedLeaveRejectionIds,
     String? portalName,
     Uint8List? customLogoBytes,
     String? customLogoFileName,
@@ -133,6 +136,8 @@ class ApprovalDashboardState {
       leaveRequests: leaveRequests ?? this.leaveRequests,
       acknowledgedLeaveRequestIds:
           acknowledgedLeaveRequestIds ?? this.acknowledgedLeaveRequestIds,
+      acknowledgedLeaveRejectionIds:
+          acknowledgedLeaveRejectionIds ?? this.acknowledgedLeaveRejectionIds,
       portalName: portalName ?? this.portalName,
       customLogoBytes: clearCustomLogo
           ? null
@@ -589,7 +594,9 @@ class ApprovalDashboardState {
     final user = currentUser;
     if (user == null) return const [];
     return leaveRequests.where((request) {
-      if (request.status != '반려' || request.rejectionReason.isEmpty) {
+      if (request.status != '반려' ||
+          request.rejectionReason.isEmpty ||
+          acknowledgedLeaveRejectionIds.contains(request.id)) {
         return false;
       }
       if (request.approvalLine.isNotEmpty) {

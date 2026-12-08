@@ -1143,6 +1143,25 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
     }
   }
 
+  Future<bool> acknowledgeLeaveRejection(String requestId) async {
+    try {
+      await api.acknowledgeLeaveRejection(requestId);
+    } catch (error) {
+      reportOperationError(error, fallback: '반려 알림을 확인 처리하지 못했습니다.');
+      return false;
+    }
+    setApprovalDashboardState(
+      this,
+      (value) => value.copyWith(
+        acknowledgedLeaveRejectionIds: {
+          ...value.acknowledgedLeaveRejectionIds,
+          requestId,
+        },
+      ),
+    );
+    return true;
+  }
+
   void acknowledgeApprovedLeaves([Iterable<String>? requestIds]) {
     final targets =
         requestIds?.toSet() ??
