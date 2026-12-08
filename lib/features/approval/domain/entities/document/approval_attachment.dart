@@ -8,6 +8,7 @@ class ApprovalAttachment {
     required this.name,
     required this.mimeType,
     required this.base64Data,
+    this.size = 0,
   });
 
   factory ApprovalAttachment.fromBytes({
@@ -25,14 +26,17 @@ class ApprovalAttachment {
         name: json['name'] as String? ?? '',
         mimeType: json['mimeType'] as String? ?? 'application/octet-stream',
         base64Data: json['base64Data'] as String? ?? '',
+        size: (json['size'] as num?)?.toInt() ?? 0,
       );
 
   final String name;
   final String mimeType;
   final String base64Data;
 
+  final int size;
+
   Uint8List get bytes => base64Decode(base64Data);
-  int get sizeBytes => bytes.lengthInBytes;
+  int get sizeBytes => base64Data.isEmpty ? size : bytes.lengthInBytes;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'name': name,

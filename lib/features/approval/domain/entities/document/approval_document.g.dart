@@ -75,6 +75,8 @@ _ApprovalDocument _$ApprovalDocumentFromJson(
           ?.map((e) => ApprovalHistory.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const <ApprovalHistory>[],
+  updatedAt: json['updatedAt'] as String? ?? '',
+  detailOmitted: json['detailOmitted'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$ApprovalDocumentToJson(_ApprovalDocument instance) =>
@@ -109,4 +111,6 @@ Map<String, dynamic> _$ApprovalDocumentToJson(_ApprovalDocument instance) =>
       'lineItems': instance.lineItems,
       'steps': instance.steps,
       'histories': instance.histories,
+      'updatedAt': instance.updatedAt,
+      'detailOmitted': instance.detailOmitted,
     };

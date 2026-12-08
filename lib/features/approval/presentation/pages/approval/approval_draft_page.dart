@@ -19,6 +19,7 @@ import 'package:the_we_system/features/approval/presentation/controllers/approva
 import 'package:the_we_system/features/approval/presentation/controllers/approval_provider_helpers.dart';
 import 'package:the_we_system/features/approval/presentation/models/approval_local_models.dart';
 import 'package:the_we_system/features/approval/presentation/widgets/approval_dialogs.dart';
+import 'package:the_we_system/features/approval/presentation/widgets/approval_document_detail_gate.dart';
 import 'package:the_we_system/features/approval/presentation/widgets/approval_document_sheet.dart';
 import 'package:the_we_system/features/approval/presentation/widgets/approval_input_formatters.dart';
 
@@ -105,8 +106,6 @@ class _ApprovalDraftPageState extends ConsumerState<ApprovalDraftPage> {
           lineItems: lineItems,
           approvalLineId: selectedApprovalLineId,
         );
-    // 자동 저장으로 만든 임시 문서를 기억해야 다음 저장·결재요청이
-    // 새 문서를 또 만들지 않고 같은 문서를 갱신한다.
     if (id != null && mounted) {
       setState(() => editingDocumentId = id);
     }
@@ -139,6 +138,12 @@ class _ApprovalDraftPageState extends ConsumerState<ApprovalDraftPage> {
             final sourceDocument = widget.reuseDocumentId == null
                 ? null
                 : ref.watch(approvalDocumentProvider(widget.reuseDocumentId!));
+            if (!initialized && sourceDocument?.detailOmitted == true) {
+              return ApprovalDocumentDetailGate(
+                document: sourceDocument,
+                builder: (_) => const SizedBox.shrink(),
+              );
+            }
             final initialDocument = _initialDocument(appState, sourceDocument);
             final currentFormId =
                 availableTemplates.any((form) => form.id == selectedFormId)

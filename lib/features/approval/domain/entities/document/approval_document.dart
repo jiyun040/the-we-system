@@ -39,6 +39,8 @@ abstract class ApprovalDocument with _$ApprovalDocument {
     @Default(<Map<String, String>>[]) List<Map<String, String>> lineItems,
     @Default(<ApprovalStep>[]) List<ApprovalStep> steps,
     @Default(<ApprovalHistory>[]) List<ApprovalHistory> histories,
+    @Default('') String updatedAt,
+    @Default(false) bool detailOmitted,
   }) = _ApprovalDocument;
 
   factory ApprovalDocument.fromJson(Map<String, dynamic> json) =>

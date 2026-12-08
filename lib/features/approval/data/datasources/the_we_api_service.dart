@@ -115,8 +115,6 @@ class TheWeApiService {
   Future<void> logout() async {
     try {
       if (await hasStoredToken()) await _dio.post<void>('/auth/logout');
-    } on DioException {
-      // Local token removal must still succeed when the server is unavailable.
     } finally {
       await _tokenStore.clear();
     }
@@ -308,6 +306,13 @@ class TheWeApiService {
     final response = await _dio.patch<Map<String, dynamic>>(
       '/approvals/documents/$id',
       data: _documentPayload(draft, includeForm: false, steps: steps),
+    );
+    return ApprovalDocument.fromJson(response.data ?? <String, dynamic>{});
+  });
+
+  Future<ApprovalDocument> fetchDocument(String id) => _guard(() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/approvals/documents/$id',
     );
     return ApprovalDocument.fromJson(response.data ?? <String, dynamic>{});
   });

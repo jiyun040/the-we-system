@@ -8,6 +8,7 @@ import 'package:the_we_system/core/router/app_router.dart';
 import 'package:the_we_system/features/approval/domain/entities/document/approval_document.dart';
 import 'package:the_we_system/features/approval/presentation/controllers/approval_providers.dart';
 import 'package:the_we_system/features/approval/presentation/widgets/approval_dialogs.dart';
+import 'package:the_we_system/features/approval/presentation/widgets/approval_document_detail_gate.dart';
 import 'package:the_we_system/features/approval/presentation/widgets/approval_document_sheet.dart';
 import 'package:the_we_system/features/approval/presentation/widgets/approval_document_pdf.dart';
 import 'package:the_we_system/features/approval/presentation/widgets/approval_material_photos.dart';
@@ -79,12 +80,15 @@ class ApprovalDetailPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: TheWeColor.white,
       body: SafeArea(
-        child: _DetailContent(
+        child: ApprovalDocumentDetailGate(
           document: document,
-          canApprove: canApprove,
-          canCancel: canCancel,
-          canEdit: canEdit,
-          canEditMaterialPhotos: canEditMaterialPhotos,
+          builder: (context) => _DetailContent(
+            document: document,
+            canApprove: canApprove,
+            canCancel: canCancel,
+            canEdit: canEdit,
+            canEditMaterialPhotos: canEditMaterialPhotos,
+          ),
         ),
       ),
     );

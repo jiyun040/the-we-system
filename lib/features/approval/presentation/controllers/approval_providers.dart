@@ -178,6 +178,7 @@ class ApprovalDashboardController
     extends AsyncNotifier<ApprovalDashboardState> {
   Future<void>? _bootstrapRequest;
   Future<void>? _backgroundRefreshRequest;
+  final Map<String, Future<bool>> _documentDetailRequests = {};
   ApprovalDashboardState? get currentDashboardState => state.asData?.value;
 
   TheWeApiService get api => ref.read(theWeApiServiceProvider);
@@ -197,10 +198,18 @@ class ApprovalDashboardController
     if (existing != null) return existing;
     final request = () async {
       final remote = await api.fetchBootstrap();
-      state = AsyncData(_remoteState(
+      final next = _remoteState(
         remote,
         adminMode: adminMode ?? currentDashboardState?.adminMode ?? false,
-      ));
+      );
+      state = AsyncData(
+        next.copyWith(
+          documents: keepLoadedDocumentDetails(
+            next.documents,
+            currentDashboardState?.documents ?? const [],
+          ),
+        ),
+      );
     }();
     _bootstrapRequest = request;
     try {
@@ -242,7 +251,7 @@ class ApprovalDashboardController
           .map((document) => document.id)
           .toSet();
       final documents = [
-        ...remote.documents,
+        ...keepLoadedDocumentDetails(remote.documents, current.documents),
         ...current.documents.where(
           (document) => !remoteDocumentIds.contains(document.id),
         ),
@@ -259,6 +268,37 @@ class ApprovalDashboardController
     } catch (_) {
       // A background notification check must not interrupt the active screen.
     }
+  }
+
+  Future<bool> loadDocumentDetail(String documentId) {
+    final document = currentDashboardState?.documents
+        .where((item) => item.id == documentId)
+        .firstOrNull;
+    if (document == null || !document.detailOmitted) return Future.value(true);
+    final existing = _documentDetailRequests[documentId];
+    if (existing != null) return existing;
+    final request = () async {
+      try {
+        final detail = await api.fetchDocument(documentId);
+        final current = currentDashboardState;
+        if (current == null) return false;
+        emitDashboardState(
+          current.copyWith(
+            documents: [
+              for (final item in current.documents)
+                item.id == documentId ? detail : item,
+            ],
+          ),
+        );
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }();
+    _documentDetailRequests[documentId] = request;
+    return request.whenComplete(
+      () => _documentDetailRequests.remove(documentId),
+    );
   }
 
   @override
@@ -320,4 +360,24 @@ ApprovalDashboardState _remoteState(
     documentCategoryViewerIds: remote.documentCategoryViewerIds,
     leaveApprovalLines: remote.leaveApprovalLines,
   );
+}
+
+List<ApprovalDocument> keepLoadedDocumentDetails(
+  List<ApprovalDocument> remote,
+  List<ApprovalDocument> current,
+) {
+  final loaded = {
+    for (final document in current)
+      if (!document.detailOmitted && document.updatedAt.isNotEmpty)
+        document.id: document,
+  };
+  if (loaded.isEmpty) return remote;
+  return [
+    for (final document in remote)
+      if (document.detailOmitted &&
+          loaded[document.id]?.updatedAt == document.updatedAt)
+        loaded[document.id]!
+      else
+        document,
+  ];
 }
