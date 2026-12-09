@@ -33,6 +33,7 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
   void setArchiving(bool value) {
     if (mounted) setState(() => archiving = value);
   }
+
   final groups = const ['전체', '우리기술 본사', '현장직', '더우리기술'];
 
   int get days => DateTime(year, month + 1, 0).day;
@@ -45,6 +46,10 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
         ..sort(compareEmployeeOrganizationOrder);
 
   String key(String id, int day) => '$id-$day';
+
+  bool isFieldTeamEmployee(String id) => _isFieldTeamAccount(
+    widget.accounts.where((account) => account.id == id).firstOrNull,
+  );
 
   @override
   void initState() {
@@ -61,7 +66,12 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
     final requestedMonth = month;
     try {
       final leaves = await _fetchCalendarLeaves(ref.read(dioProvider));
-      final next = _leaveCodesForMonth(leaves, requestedYear, requestedMonth);
+      final next = _leaveCodesForMonth(
+        leaves,
+        requestedYear,
+        requestedMonth,
+        isFieldTeam: isFieldTeamEmployee,
+      );
       if (!mounted || requestedYear != year || requestedMonth != month) return;
       setState(() {
         leaveCodes

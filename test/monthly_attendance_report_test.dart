@@ -252,6 +252,36 @@ void main() {
     );
   });
 
+  testWidgets('현장직은 휴가 기간의 토요일도 기록부에 연차로 반영한다', (tester) async {
+    final now = DateTime.now();
+    // 금요일과 토요일이 모두 이번 달에 있는 첫 토요일을 고른다.
+    var saturday = DateTime(now.year, now.month, 2);
+    while (saturday.weekday != DateTime.saturday) {
+      saturday = DateTime(saturday.year, saturday.month, saturday.day + 1);
+    }
+    final friday = DateTime(saturday.year, saturday.month, saturday.day - 1);
+    String iso(DateTime date) => date.toIso8601String().substring(0, 10);
+    Map<String, dynamic> leave(String id, String name) => {
+      'id': 'leave-$id',
+      'kind': 'leave',
+      'authorId': id,
+      'authorName': name,
+      'title': '$name 연차',
+      'date': iso(friday),
+      'endDate': iso(saturday),
+      // 서버 visibleDates에는 토요일이 빠져서 내려온다.
+      'visibleDates': [iso(friday)],
+    };
+    await _pump(
+      tester,
+      [],
+      calendarEvents: [leave('field', '현장직원'), leave('ceo', '대표직원')],
+    );
+
+    // 현장직원: 금·토 2칸, 대표직원: 금 1칸(토요일은 휴무 유지).
+    expect(find.text('연'), findsNWidgets(3));
+  });
+
   testWidgets('근태 코드는 드롭다운으로 선택해 서버에 저장한다', (tester) async {
     final requests = <RequestOptions>[];
     await _pump(tester, requests);

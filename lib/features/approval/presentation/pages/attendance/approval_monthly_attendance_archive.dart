@@ -24,11 +24,37 @@ Future<List<Map<String, dynamic>>> _fetchCalendarLeaves(Dio dio) async {
   ];
 }
 
+bool _isFieldTeamAccount(EmployeeAccount? account) =>
+    account?.department.replaceAll(RegExp(r'\s+'), '').contains('현장') ?? false;
+
+Iterable<DateTime> _leaveDates(
+  Map<String, dynamic> leave, {
+  required bool isFieldTeam,
+}) {
+  final dates = {
+    for (final value in leave['visibleDates'] as List<dynamic>? ?? const [])
+      ?DateTime.tryParse('$value'),
+  };
+  if (!isFieldTeam) return dates;
+  final start = DateTime.tryParse(leave['date']?.toString() ?? '');
+  if (start == null) return dates;
+  final end = DateTime.tryParse(leave['endDate']?.toString() ?? '') ?? start;
+  for (
+    var day = DateUtils.dateOnly(start);
+    !day.isAfter(end);
+    day = DateTime(day.year, day.month, day.day + 1)
+  ) {
+    if (day.weekday == DateTime.saturday) dates.add(day);
+  }
+  return dates;
+}
+
 Map<String, String> _leaveCodesForMonth(
   List<Map<String, dynamic>> leaves,
   int year,
-  int month,
-) {
+  int month, {
+  bool Function(String employeeId)? isFieldTeam,
+}) {
   final codes = <String, String>{};
   for (final leave in leaves) {
     final employeeId = leave['authorId']?.toString() ?? '';
@@ -37,9 +63,10 @@ Map<String, String> _leaveCodesForMonth(
       leave['title']?.toString() ?? '',
       leave['authorName']?.toString() ?? '',
     );
-    final dates = (leave['visibleDates'] as List<dynamic>? ?? const [])
-        .map((value) => DateTime.tryParse('$value'))
-        .whereType<DateTime>();
+    final dates = _leaveDates(
+      leave,
+      isFieldTeam: isFieldTeam?.call(employeeId) ?? false,
+    );
     for (final date in dates) {
       if (date.year == year && date.month == month) {
         codes[_attendanceKey(employeeId, date.day)] = code;
@@ -244,6 +271,7 @@ extension _MonthlyArchiveActions on _MonthlyState {
                 leaves,
                 archiveYear,
                 month,
+                isFieldTeam: isFieldTeamEmployee,
               );
               final days = DateTime(archiveYear, month + 1, 0).day;
               return {
