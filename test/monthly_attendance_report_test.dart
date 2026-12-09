@@ -198,6 +198,14 @@ void main() {
     expect(leaveCodeForCalendarTitle('대표직원 경조 휴가', '대표직원'), '연');
   });
 
+  test('근무시간 표에서 연차는 빈칸 대신 - 로 표시한다', () {
+    expect(attendanceHoursCell('연'), '-');
+    expect(attendanceHoursCell('반'), '3.5');
+    expect(attendanceHoursCell('사'), '7');
+    expect(attendanceHoursCell('휴'), '');
+    expect(attendanceHoursCell(''), '');
+  });
+
   testWidgets('캘린더에 표시된 연차·반차를 기록부에 반영한다', (tester) async {
     final now = DateTime.now();
     String date(int day) =>

@@ -11,6 +11,13 @@ String leaveCodeForCalendarTitle(String title, String employeeName) {
   return type.contains('반차') ? '반' : '연';
 }
 
+@visibleForTesting
+String attendanceHoursCell(String code) {
+  final hours = _MonthlyReportTable._hoursForCode(code);
+  if (hours > 0) return _MonthlyReportTable._formatNumber(hours);
+  return code == '연' ? '-' : '';
+}
+
 const _attendanceWeekdays = ['월', '화', '수', '목', '금', '토', '일'];
 const _attendanceCodeColumns = <String, String>{
   '사': '사무실',
@@ -237,7 +244,10 @@ class _MonthlyReportTable {
         employee.name,
         ...(isCodeTable
             ? codes
-            : hours.map((value) => value == 0 ? '' : _formatNumber(value))),
+            : [
+                for (var day = 0; day < hours.length; day++)
+                  attendanceHoursCell(codes[day]),
+              ]),
         ...summary.map(_formatTotal),
       ]);
     }
