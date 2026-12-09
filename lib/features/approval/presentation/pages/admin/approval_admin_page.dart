@@ -99,7 +99,7 @@ class _ApprovalAdminPageState extends ConsumerState<ApprovalAdminPage> {
             const Center(child: Text('관리자 정보를 불러오지 못했습니다.')),
         data: (state) {
           if (!state.isAdminMode) {
-            return _AdminAccessGate(onVerified: () => setState(() {}));
+            return ApprovalAdminAccessGate(onVerified: () => setState(() {}));
           }
           return SafeArea(
             child: Row(
@@ -220,9 +220,15 @@ class _ApprovalAdminPageState extends ConsumerState<ApprovalAdminPage> {
   }
 }
 
-class _AdminAccessGate extends ConsumerWidget {
-  const _AdminAccessGate({required this.onVerified});
+class ApprovalAdminAccessGate extends ConsumerWidget {
+  const ApprovalAdminAccessGate({
+    super.key,
+    required this.onVerified,
+    this.onDismissed,
+  });
+
   final VoidCallback onVerified;
+  final VoidCallback? onDismissed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -281,6 +287,7 @@ class _AdminAccessGate extends ConsumerWidget {
               TextButton(
                 onPressed: () async {
                   await clearAdminModeRefreshIntent();
+                  onDismissed?.call();
                   if (context.mounted) context.goNamed(AppRouteName.home);
                 },
                 child: const Text('일반 화면으로 돌아가기'),
