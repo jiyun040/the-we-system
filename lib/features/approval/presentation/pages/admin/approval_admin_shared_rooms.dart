@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:the_we_system/common/constants/color.dart';
 import 'package:the_we_system/common/constants/text_style.dart';
 import 'package:the_we_system/common/components/the_we_modal.dart';
+import 'package:the_we_system/common/components/the_we_snack_bar.dart';
 import 'package:the_we_system/core/network/dio_provider.dart';
 import 'package:the_we_system/features/approval/presentation/controllers/approval_providers.dart';
 import 'package:the_we_system/features/approval/presentation/models/approval_local_models.dart';
@@ -537,9 +538,7 @@ class _AdminSharedRoomPermissionsState
       pendingMembers.clear();
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('권한이 저장되었습니다.')));
+        showTheWeSnackBar(context, message: '권한이 저장되었습니다.');
       }
     } catch (_) {
       if (mounted) setState(() => loadError = '권한을 저장하지 못했습니다.');

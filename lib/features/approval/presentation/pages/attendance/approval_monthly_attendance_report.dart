@@ -12,8 +12,8 @@ String leaveCodeForCalendarTitle(String title, String employeeName) {
 }
 
 @visibleForTesting
-String attendanceHoursCell(String code) {
-  final hours = _MonthlyReportTable._hoursForCode(code);
+String attendanceHoursCell(String code, {bool shortDay = false}) {
+  final hours = _MonthlyReportTable._hoursForCode(code, shortDay: shortDay);
   if (hours > 0) return _MonthlyReportTable._formatNumber(hours);
   return code == '연' ? '-' : '';
 }
@@ -87,7 +87,11 @@ extension _MonthlyReportActions on _MonthlyState {
       );
     } catch (_) {
       if (mounted) {
-        showTheWeSnackBar(context, message: '근태관리 기록부 PDF를 저장하지 못했습니다.');
+        showTheWeSnackBar(
+          context,
+          message: '근태관리 기록부 PDF를 저장하지 못했습니다.',
+          type: TheWeSnackBarType.error,
+        );
       }
     }
   }
@@ -223,7 +227,15 @@ class _MonthlyReportTable {
     for (final entry in employeeCodes.entries) {
       final employee = entry.key;
       final codes = entry.value;
-      final hours = codes.map(_hoursForCode).toList();
+      final fieldTeam = _isFieldTeamAccount(employee);
+      final shortDays = [
+        for (var day = 0; day < codes.length; day++)
+          fieldTeam && dates[day].weekday == DateTime.saturday,
+      ];
+      final hours = [
+        for (var day = 0; day < codes.length; day++)
+          _hoursForCode(codes[day], shortDay: shortDays[day]),
+      ];
       final summary = isCodeTable
           ? [
               for (final code in _attendanceCodeColumns.keys)
@@ -246,7 +258,7 @@ class _MonthlyReportTable {
             ? codes
             : [
                 for (var day = 0; day < hours.length; day++)
-                  attendanceHoursCell(codes[day]),
+                  attendanceHoursCell(codes[day], shortDay: shortDays[day]),
               ]),
         ...summary.map(_formatTotal),
       ]);
@@ -276,11 +288,12 @@ class _MonthlyReportTable {
     ];
   }
 
-  static num _hoursForCode(String code) => switch (code) {
-    '사' || '현' || '사/현' => 7,
-    '반' => 3.5,
-    _ => 0,
-  };
+  static num _hoursForCode(String code, {bool shortDay = false}) =>
+      switch (code) {
+        '사' || '현' || '사/현' => shortDay ? 3 : 7,
+        '반' => shortDay ? 1.5 : 3.5,
+        _ => 0,
+      };
 
   static String _formatNumber(num value) =>
       value == value.round() ? '${value.round()}' : '$value';

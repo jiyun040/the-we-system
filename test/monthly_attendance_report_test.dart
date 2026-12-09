@@ -66,12 +66,23 @@ const _archiveSnapshot = {
 Dio _attendanceApi(
   List<RequestOptions> requests, {
   List<Map<String, dynamic>> calendarEvents = const [],
+  bool failRequests = false,
 }) {
   final dio = Dio();
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) {
         requests.add(options);
+        if (failRequests) {
+          handler.reject(
+            DioException.badResponse(
+              statusCode: 500,
+              requestOptions: options,
+              response: Response(requestOptions: options, statusCode: 500),
+            ),
+          );
+          return;
+        }
         handler.resolve(
           Response(
             requestOptions: options,
@@ -101,6 +112,7 @@ Future<void> _pump(
   List<RequestOptions> requests, {
   Size size = const Size(1800, 1400),
   List<Map<String, dynamic>> calendarEvents = const [],
+  bool failRequests = false,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = size;
@@ -129,7 +141,11 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         dioProvider.overrideWithValue(
-          _attendanceApi(requests, calendarEvents: calendarEvents),
+          _attendanceApi(
+            requests,
+            calendarEvents: calendarEvents,
+            failRequests: failRequests,
+          ),
         ),
       ],
       child: MaterialApp.router(routerConfig: router),
@@ -206,6 +222,13 @@ void main() {
     expect(attendanceHoursCell(''), '');
   });
 
+  test('현장직 토요일은 3시간 근무로 계산한다', () {
+    expect(attendanceHoursCell('사', shortDay: true), '3');
+    expect(attendanceHoursCell('현', shortDay: true), '3');
+    expect(attendanceHoursCell('반', shortDay: true), '1.5');
+    expect(attendanceHoursCell('연', shortDay: true), '-');
+  });
+
   testWidgets('캘린더에 표시된 연차·반차를 기록부에 반영한다', (tester) async {
     final now = DateTime.now();
     String date(int day) =>
@@ -280,6 +303,48 @@ void main() {
 
     // 현장직원: 금·토 2칸, 대표직원: 금 1칸(토요일은 휴무 유지).
     expect(find.text('연'), findsNWidgets(3));
+  });
+
+  testWidgets('기록부·캘린더를 불러오지 못하면 실패(빨간) 스낵바로 알린다', (tester) async {
+    await _pump(tester, [], failRequests: true);
+
+    expect(
+      find.text('근태관리 기록부를 불러오지 못했습니다.').evaluate().isNotEmpty ||
+          find.text('캘린더 휴가 일정을 불러오지 못했습니다.').evaluate().isNotEmpty,
+      isTrue,
+    );
+    // 실패(error) 스낵바만 빨간 느낌표 아이콘을 쓴다. 성공(초록) 체크 아이콘은 없어야 한다.
+    expect(find.byIcon(Icons.priority_high_rounded), findsWidgets);
+    expect(find.byIcon(Icons.check_rounded), findsNothing);
+  });
+
+  testWidgets('현장직 토요일 반차는 근무시간 표에 1.5시간으로 표시한다', (tester) async {
+    final now = DateTime.now();
+    var saturday = DateTime(now.year, now.month, 1);
+    while (saturday.weekday != DateTime.saturday) {
+      saturday = DateTime(saturday.year, saturday.month, saturday.day + 1);
+    }
+    final iso = saturday.toIso8601String().substring(0, 10);
+    await _pump(
+      tester,
+      [],
+      calendarEvents: [
+        {
+          'id': 'leave-field-saturday',
+          'kind': 'leave',
+          'authorId': 'field',
+          'authorName': '현장직원',
+          'title': '현장직원 반차',
+          'date': iso,
+          'endDate': iso,
+          'visibleDates': [iso],
+        },
+      ],
+    );
+
+    expect(find.text('반'), findsOneWidget);
+    expect(find.text('1.5'), findsWidgets);
+    expect(find.text('3.5'), findsNothing);
   });
 
   testWidgets('근태 코드는 드롭다운으로 선택해 서버에 저장한다', (tester) async {

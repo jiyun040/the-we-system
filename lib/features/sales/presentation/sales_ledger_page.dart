@@ -210,15 +210,13 @@ class _SalesLedgerPageState extends ConsumerState<SalesLedgerPage> {
       });
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              userFacingErrorMessage(
-                error,
-                fallback: '저장하지 못했습니다. 다시 시도해 주세요.',
-              ),
-            ),
+        showTheWeSnackBar(
+          context,
+          message: userFacingErrorMessage(
+            error,
+            fallback: '저장하지 못했습니다. 다시 시도해 주세요.',
           ),
+          type: TheWeSnackBarType.error,
         );
       }
     }
@@ -253,12 +251,10 @@ class _SalesLedgerPageState extends ConsumerState<SalesLedgerPage> {
       });
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              userFacingErrorMessage(error, fallback: '추가하지 못했습니다.'),
-            ),
-          ),
+        showTheWeSnackBar(
+          context,
+          message: userFacingErrorMessage(error, fallback: '추가하지 못했습니다.'),
+          type: TheWeSnackBarType.error,
         );
       }
     }
@@ -289,15 +285,13 @@ class _SalesLedgerPageState extends ConsumerState<SalesLedgerPage> {
       });
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              userFacingErrorMessage(
-                error,
-                fallback: '날짜를 저장하지 못했습니다. 다시 시도해 주세요.',
-              ),
-            ),
+        showTheWeSnackBar(
+          context,
+          message: userFacingErrorMessage(
+            error,
+            fallback: '날짜를 저장하지 못했습니다. 다시 시도해 주세요.',
           ),
+          type: TheWeSnackBarType.error,
         );
       }
     }
@@ -365,9 +359,11 @@ class _SalesLedgerPageState extends ConsumerState<SalesLedgerPage> {
       );
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(
+        showTheWeSnackBar(
           context,
-        ).showSnackBar(const SnackBar(content: Text('내역서를 생성하지 못했습니다.')));
+          message: '내역서를 생성하지 못했습니다.',
+          type: TheWeSnackBarType.error,
+        );
       }
     }
   }
@@ -1993,8 +1989,10 @@ class LedgerEditDialogState extends State<LedgerEditDialog> {
               onPrimaryPressed: () {
                 if (issuerSelection == '직접입력' &&
                     invoiceIssuer.text.trim().isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('계산서 발행 업체명을 입력해 주세요.')),
+                  showTheWeSnackBar(
+                    context,
+                    message: '계산서 발행 업체명을 입력해 주세요.',
+                    type: TheWeSnackBarType.error,
                   );
                   return;
                 }

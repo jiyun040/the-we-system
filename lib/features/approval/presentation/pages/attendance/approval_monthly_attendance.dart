@@ -80,7 +80,11 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
       });
     } catch (_) {
       if (mounted) {
-        showTheWeSnackBar(context, message: '캘린더 휴가 일정을 불러오지 못했습니다.');
+        showTheWeSnackBar(
+          context,
+          message: '캘린더 휴가 일정을 불러오지 못했습니다.',
+          type: TheWeSnackBarType.error,
+        );
       }
     }
   }
@@ -97,7 +101,11 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
       if (mounted) setState(() {});
     } catch (_) {
       if (mounted) {
-        showTheWeSnackBar(context, message: '근태관리 기록부를 불러오지 못했습니다.');
+        showTheWeSnackBar(
+          context,
+          message: '근태관리 기록부를 불러오지 못했습니다.',
+          type: TheWeSnackBarType.error,
+        );
       }
     }
   }
@@ -150,7 +158,11 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
           codes[key(employee.id, day)] = previous;
         }
       });
-      showTheWeSnackBar(context, message: '근태 코드를 저장하지 못했습니다.');
+      showTheWeSnackBar(
+        context,
+        message: '근태 코드를 저장하지 못했습니다.',
+        type: TheWeSnackBarType.error,
+      );
     }
   }
 

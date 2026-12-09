@@ -311,7 +311,11 @@ class AdminEmployeeManagement extends ConsumerWidget {
                         reason: retirementReason,
                       );
                   if (message != null) {
-                    showTheWeSnackBar(context, message: message);
+                    showTheWeSnackBar(
+                      context,
+                      message: message,
+                      type: TheWeSnackBarType.error,
+                    );
                     return;
                   }
                   Navigator.pop(dialogContext);

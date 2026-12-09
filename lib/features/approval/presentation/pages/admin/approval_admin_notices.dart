@@ -184,6 +184,7 @@ class AdminNoticeManagement extends ConsumerWidget {
     showTheWeSnackBar(
       context,
       message: message ?? (publishing ? '공지사항을 개시했습니다.' : '공지사항을 미개시했습니다.'),
+      type: message == null ? TheWeSnackBarType.success : TheWeSnackBarType.error,
     );
   }
 
