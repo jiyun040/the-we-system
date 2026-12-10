@@ -42,27 +42,36 @@ List<SalesLedgerEntry> classifyAndSortLedger(
   return entries;
 }
 
+/// 기존 현장(진행·종료 호기가 있는 현장)은 현장명순으로 먼저 둔다.
+/// 현장 안에서는 기존 호기(진행·종료)가 원래 자리를 지키고, 새 호기(신규)는 그 아래에 호기순으로 붙는다.
+/// 처음 생긴 현장(모든 호기가 신규)만 기존 현장들 아래에 시작일순으로 둔다.
 void sortLedgerEntries(List<SalesLedgerEntry> entries) {
+  final existingSites = {
+    for (final entry in entries)
+      if (entry.status != '신규') _siteKey(entry),
+  };
+  DateTime start(SalesLedgerEntry entry) =>
+      entry.contractStartDate ?? entry.startDate ?? DateTime(9999);
   entries.sort((a, b) {
-    final site = _siteKey(a).compareTo(_siteKey(b));
-    if (site != 0) return site;
-    final status = _statusRank(a.status).compareTo(_statusRank(b.status));
-    if (status != 0) return status;
-    if (a.status == '신규' && b.status == '신규') {
-      final date = (a.contractStartDate ?? a.startDate ?? DateTime(9999))
-          .compareTo(b.contractStartDate ?? b.startDate ?? DateTime(9999));
+    final aExisting = existingSites.contains(_siteKey(a));
+    final bExisting = existingSites.contains(_siteKey(b));
+    if (aExisting != bExisting) return aExisting ? -1 : 1;
+    if (!aExisting) {
+      final date = start(a).compareTo(start(b));
       if (date != 0) return date;
     }
-    return compareSalesLedgerEntries(a, b);
+    final site = _siteKey(a).compareTo(_siteKey(b));
+    if (site != 0) return site;
+    int rank(String status) => status == '신규' ? 1 : 0;
+    final status = rank(a.status).compareTo(rank(b.status));
+    if (status != 0) return status;
+    if (a.status != '신규') {
+      final date = start(a).compareTo(start(b));
+      if (date != 0) return date;
+    }
+    return a.elevator.trim().compareTo(b.elevator.trim());
   });
 }
-
-int _statusRank(String status) => switch (status) {
-  '진행' => 0,
-  '신규' => 1,
-  '종료' => 2,
-  _ => 3,
-};
 
 int compareSalesLedgerEntries(SalesLedgerEntry a, SalesLedgerEntry b) {
   final category = (a.category == '가맹' ? 1 : 0).compareTo(

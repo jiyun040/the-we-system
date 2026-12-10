@@ -53,7 +53,7 @@ void main() {
     );
   });
 
-  test('전월 사용 현장은 진행, 당월 첫 사용 현장은 신규로 정렬한다', () {
+  test('기존 현장은 현장명순, 처음 생긴 현장은 그 아래 시작일순으로 정렬한다', () {
     final result = classifyAndSortLedger(
       [
         entry('다 현장', '2026-10-20'),
@@ -74,14 +74,14 @@ void main() {
     );
     expect(result.map((item) => '${item.projectName}:${item.status}'), [
       '가 진행:진행',
-      '가 현장:신규',
+      '가맹 진행:진행',
       '기존 현장:진행',
       '기존 현장:신규',
-      '나 현장:신규',
-      '다 현장:신규',
       '종료 현장:종료',
+      '나 현장:신규',
       '가맹 신규:신규',
-      '가맹 진행:진행',
+      '가 현장:신규',
+      '다 현장:신규',
     ]);
   });
 
@@ -97,8 +97,27 @@ void main() {
       current[1].copyWith(status: '종료'),
     ], previous);
     expect(active.map((item) => item.elevator), ['1호기', '2호기']);
+    expect(active.map((item) => item.status), ['진행', '신규']);
     expect(ended.map((item) => item.elevator), ['1호기', '2호기']);
     expect(ended.first.status, '종료');
     expect(ended.last.status, '신규');
+  });
+
+  test('기존 현장의 새 호기는 시작일과 관계없이 진행 호기 바로 아래에 붙는다', () {
+    final result = classifyAndSortLedger(
+      [
+        entry('나 현장', '2026-10-01'),
+        entry('가 현장', '2026-10-25', elevator: '3호기'),
+        entry('가 현장', '2026-10-05', elevator: '2호기'),
+        entry('가 현장', '2026-09-01'),
+      ],
+      [entry('가 현장', '2026-09-01')],
+    );
+    expect(
+      result.map(
+        (item) => '${item.projectName}:${item.elevator}:${item.status}',
+      ),
+      ['가 현장:1호기:진행', '가 현장:2호기:신규', '가 현장:3호기:신규', '나 현장:1호기:신규'],
+    );
   });
 }

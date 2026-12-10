@@ -210,11 +210,11 @@ void main() {
     };
     expect(
       [for (var row = 2; row <= 5; row++) cells['E$row']!.innerText],
-      ['1호기', '2호기', '1호기', '3호기'],
+      ['1호기', '3호기', '2호기', '1호기'],
     );
     expect(
       [for (var row = 2; row <= 5; row++) cells['L$row']!.innerText],
-      ['종료', '신규', '진행', '진행'],
+      ['종료', '진행', '신규', '진행'],
     );
   });
 
