@@ -1,6 +1,7 @@
 import 'approval_home_dependencies.dart';
 import 'approval_home_calendar_day.dart';
 import 'approval_home_calendar_dialog.dart';
+import 'approval_home_calendar_holidays.dart';
 import 'approval_home_calendar_models.dart';
 import 'package:the_we_system/core/network/dio_provider.dart';
 import 'package:the_we_system/features/approval/presentation/pages/admin/approval_admin_direct_leave.dart';
@@ -95,9 +96,10 @@ class _ApprovalHomeCalendarPanelState
       final start = DateTime.tryParse(request.startDate);
       if (start == null) continue;
       final end = DateTime.tryParse(request.endDate) ?? start;
-      final dates = _calendarDaysBetween(start, end)
-          .where((day) => day.weekday != DateTime.sunday)
-          .toList();
+      final dates = _calendarDaysBetween(
+        start,
+        end,
+      ).where((day) => day.weekday != DateTime.sunday).toList();
       final account = _accountFor(request.userId);
       final event = ApprovalCalendarEvent(
         id: 'leave-${request.id}',
@@ -345,6 +347,25 @@ class _ApprovalHomeCalendarPanelState
   String _leaveRequestId(ApprovalCalendarEvent event) =>
       event.id.replaceFirst('leave-', '');
 
+  Map<DateTime, String> _holidays = const {};
+
+  Map<DateTime, String> _watchHolidays() {
+    final holidays = <DateTime, String>{};
+    for (final offset in const [-1, 0, 1]) {
+      final month = DateTime(_focusedDay.year, _focusedDay.month + offset, 1);
+      final monthHolidays = ref
+          .watch(
+            calendarHolidaysProvider((year: month.year, month: month.month)),
+          )
+          .asData
+          ?.value;
+      if (monthHolidays != null) holidays.addAll(monthHolidays);
+    }
+    return holidays;
+  }
+
+  String? _holidayName(DateTime day) => _holidays[DateUtils.dateOnly(day)];
+
   ApprovalCalendarDayCard _dayCard(
     DateTime day,
     DateTime focusedDay, {
@@ -359,12 +380,14 @@ class _ApprovalHomeCalendarPanelState
       isSelected: isSelected ?? isSameDay(day, _selectedDay),
       events: _eventsForDay(day),
       onEventTap: (event) => _openEventDetail(day, event),
+      holidayName: _holidayName(day),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     const labels = ['일', '월', '화', '수', '목', '금', '토'];
+    _holidays = _watchHolidays();
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -416,7 +439,9 @@ class _ApprovalHomeCalendarPanelState
                           textAlign: TextAlign.center,
                           style: TheWeTextStyle.caption.copyWith(
                             color: label == '일'
-                                ? TheWeColor.pink
+                                ? TheWeColor.danger
+                                : label == '토'
+                                ? TheWeColor.blue300
                                 : TheWeColor.black500,
                             fontWeight: FontWeight.w700,
                           ),
@@ -469,6 +494,7 @@ class _ApprovalHomeCalendarPanelState
             const SizedBox(height: 12),
             _SelectedDayEvents(
               date: _selectedDay,
+              holidayName: _holidayName(_selectedDay),
               events: _eventsForDay(_selectedDay),
               onAddEvent: () => _openAddEventDialog(_selectedDay),
               onEventTap: (event) => _openEventDetail(_selectedDay, event),
@@ -486,9 +512,11 @@ class _SelectedDayEvents extends StatelessWidget {
     required this.events,
     required this.onAddEvent,
     required this.onEventTap,
+    this.holidayName,
   });
 
   final DateTime date;
+  final String? holidayName;
   final List<ApprovalCalendarEvent> events;
   final VoidCallback onAddEvent;
   final ValueChanged<ApprovalCalendarEvent> onEventTap;
@@ -498,8 +526,17 @@ class _SelectedDayEvents extends StatelessWidget {
     final header = Row(
       children: [
         Expanded(
-          child: Text(
-            '${date.month}월 ${date.day}일 일정',
+          child: Text.rich(
+            TextSpan(
+              text: '${date.month}월 ${date.day}일 일정',
+              children: [
+                if (holidayName?.trim().isNotEmpty ?? false)
+                  TextSpan(
+                    text: '  ${holidayName!.trim()}',
+                    style: const TextStyle(color: TheWeColor.danger),
+                  ),
+              ],
+            ),
             style: TheWeTextStyle.caption.copyWith(
               color: TheWeColor.black500,
               fontWeight: FontWeight.w700,

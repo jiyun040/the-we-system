@@ -1,4 +1,5 @@
 import 'approval_home_dependencies.dart';
+import 'approval_home_calendar_holidays.dart';
 import 'approval_home_calendar_models.dart';
 
 class ApprovalCalendarDayCard extends StatelessWidget {
@@ -10,6 +11,7 @@ class ApprovalCalendarDayCard extends StatelessWidget {
     required this.isSelected,
     required this.events,
     required this.onEventTap,
+    this.holidayName,
   });
 
   final DateTime date;
@@ -19,6 +21,8 @@ class ApprovalCalendarDayCard extends StatelessWidget {
   final List<ApprovalCalendarEvent> events;
   final ValueChanged<ApprovalCalendarEvent> onEventTap;
 
+  final String? holidayName;
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -26,10 +30,14 @@ class ApprovalCalendarDayCard extends StatelessWidget {
         final tooSmallForDetails =
             constraints.maxWidth < 34 || constraints.maxHeight < 42;
         final veryCompact = constraints.maxWidth < 76;
+        final accentColor = calendarDayAccentColor(
+          date,
+          isHoliday: holidayName != null,
+        );
         final textColor = isCurrentMonth
-            ? TheWeColor.black900
-            : TheWeColor.black500.withValues(alpha: 0.6);
-        final dayText = Text(
+            ? accentColor ?? TheWeColor.black900
+            : (accentColor ?? TheWeColor.black500).withValues(alpha: 0.6);
+        final dayLabel = Text(
           '${date.day}',
           style: TheWeTextStyle.caption.copyWith(
             color: isSelected ? TheWeColor.white : textColor,
@@ -37,6 +45,10 @@ class ApprovalCalendarDayCard extends StatelessWidget {
             fontSize: constraints.maxWidth < 34 ? 10 : null,
           ),
         );
+        final holidayLabel = holidayName?.trim();
+        final Widget dayText = holidayLabel == null || holidayLabel.isEmpty
+            ? dayLabel
+            : Tooltip(message: holidayLabel, child: dayLabel);
 
         if (tooSmallForDetails) {
           return Container(
