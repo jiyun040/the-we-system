@@ -25,7 +25,7 @@ Future<List<Map<String, dynamic>>> _fetchCalendarLeaves(Dio dio) async {
 }
 
 bool _isFieldTeamAccount(EmployeeAccount? account) =>
-    account?.department.replaceAll(RegExp(r'\s+'), '').contains('현장') ?? false;
+    account != null && isFieldTeamDepartment(account.department);
 
 Iterable<DateTime> _leaveDates(
   Map<String, dynamic> leave, {
@@ -364,85 +364,6 @@ String _formatAttendanceArchiveDate(DateTime value) {
       '${twoDigits(local.hour)}:${twoDigits(local.minute)}';
 }
 
-class _AttendanceArchivePageScaffold extends StatelessWidget {
-  const _AttendanceArchivePageScaffold({
-    required this.title,
-    required this.child,
-    this.subtitle,
-    this.actions = const [],
-  });
-
-  final String title;
-  final String? subtitle;
-  final List<Widget> actions;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final isPhone = MediaQuery.sizeOf(context).width < 520;
-    return Scaffold(
-      backgroundColor: TheWeColor.white,
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(isPhone ? 18 : 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  IconButton(
-                    tooltip: '뒤로가기',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new,
-                      size: 18,
-                      color: TheWeColor.black900,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style:
-                          (isPhone
-                                  ? TheWeTextStyle.title
-                                  : TheWeTextStyle.pageTitle)
-                              .copyWith(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                ],
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 6),
-                Padding(
-                  padding: const EdgeInsets.only(left: 56),
-                  child: Text(
-                    subtitle!,
-                    style: TheWeTextStyle.caption.copyWith(
-                      color: TheWeColor.black500,
-                    ),
-                  ),
-                ),
-              ],
-              if (actions.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: actions,
-                ),
-              ],
-              const SizedBox(height: 22),
-              Expanded(child: child),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _AttendanceArchiveListPage extends ConsumerStatefulWidget {
   const _AttendanceArchiveListPage();
 
@@ -666,7 +587,7 @@ class _AttendanceArchiveListPageState
         },
       );
     }
-    return _AttendanceArchivePageScaffold(
+    return TheWeSubPageScaffold(
       title: '보관된 근태관리 기록부',
       subtitle: '목록을 눌러 확인하고, PDF로 다운로드하거나 삭제할 수 있습니다.',
       child: content,
@@ -698,7 +619,7 @@ class _AttendanceArchiveViewerPageState
   Widget build(BuildContext context) {
     final snapshot = widget.snapshot;
     final report = snapshot.reportFor(_month);
-    return _AttendanceArchivePageScaffold(
+    return TheWeSubPageScaffold(
       title: '${widget.summary.title} (${widget.summary.group})',
       subtitle: '보관일 ${_formatAttendanceArchiveDate(widget.summary.updatedAt)}',
       actions: [

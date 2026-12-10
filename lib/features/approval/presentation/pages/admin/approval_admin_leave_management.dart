@@ -1,4 +1,5 @@
 import 'approval_admin_dependencies.dart';
+import 'package:the_we_system/features/approval/presentation/widgets/leave_info_row.dart';
 import 'approval_admin_direct_leave.dart';
 import 'approval_admin_leave_overview.dart';
 
@@ -154,53 +155,18 @@ class _LeaveRequestDirectoryCard extends StatelessWidget {
           ],
         ),
         const Divider(height: 18, color: Color(0xFFE1E4E8)),
-        _AdminLeaveInfoRow(label: '휴가 종류', value: request.type),
+        LeaveInfoRow(label: '휴가 종류', value: request.type),
         const SizedBox(height: 9),
-        _AdminLeaveInfoRow(
+        LeaveInfoRow(
           label: '기간',
           value: '${request.startDate} ~ ${request.endDate}',
         ),
         const SizedBox(height: 9),
-        _AdminLeaveInfoRow(label: '일수', value: adminLeaveDays(request.days)),
+        LeaveInfoRow(label: '일수', value: adminLeaveDays(request.days)),
         const SizedBox(height: 9),
-        _AdminLeaveInfoRow(label: '신청 사유', value: request.reason, maxLines: 2),
+        LeaveInfoRow(label: '신청 사유', value: request.reason, maxLines: 2),
       ],
     ),
-  );
-}
-
-class _AdminLeaveInfoRow extends StatelessWidget {
-  const _AdminLeaveInfoRow({
-    required this.label,
-    required this.value,
-    this.maxLines = 1,
-  });
-
-  final String label;
-  final String value;
-  final int maxLines;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      SizedBox(
-        width: 72,
-        child: Text(
-          label,
-          style: TheWeTextStyle.caption.copyWith(color: TheWeColor.black500),
-        ),
-      ),
-      const SizedBox(width: 8),
-      Expanded(
-        child: Text(
-          value,
-          maxLines: maxLines,
-          overflow: TextOverflow.ellipsis,
-          style: TheWeTextStyle.body.copyWith(fontWeight: FontWeight.w600),
-        ),
-      ),
-    ],
   );
 }
 

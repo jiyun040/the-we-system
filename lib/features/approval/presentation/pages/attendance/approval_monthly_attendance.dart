@@ -7,6 +7,7 @@ import 'approval_absence_dependencies.dart';
 import '../../../../../core/network/api_exception.dart';
 import 'approval_absence_cards.dart';
 import '../../../../../core/network/dio_provider.dart';
+import 'package:the_we_system/common/components/the_we_sub_page_scaffold.dart';
 
 part 'approval_monthly_attendance_archive.dart';
 part 'approval_monthly_attendance_report.dart';

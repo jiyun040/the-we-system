@@ -8,6 +8,10 @@ const designatedAdminDepartment = '경리부';
 const designatedAdminPosition = '대리';
 const employeeAffiliations = ['우리기술 본사', '더우리기술', '현장직'];
 
+/// 부서 이름에 '현장'이 들어가면 토요일도 근무하는 현장직
+bool isFieldTeamDepartment(String department) =>
+    department.replaceAll(RegExp(r'\s+'), '').contains('현장');
+
 class PortalNotice {
   const PortalNotice({
     required this.id,
@@ -325,8 +329,7 @@ class LeaveDateSelection {
 
   bool get isHalfDay => type == '반차';
 
-  bool get isFieldTeam =>
-      department.replaceAll(RegExp(r'\s+'), '').contains('현장');
+  bool get isFieldTeam => isFieldTeamDepartment(department);
 
   double get days {
     if (isHalfDay) return .5;

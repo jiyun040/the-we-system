@@ -162,7 +162,7 @@ class SideBarBrand extends ConsumerWidget {
                           context.goNamed(AppRouteName.admin);
                           return;
                         }
-                        final otp = await _showAdminOtpDialog(context);
+                        final otp = await requestAdminOtp(context);
                         if (otp == null || !context.mounted) return;
                         final entered = await notifier.enterAdminMode(otp);
                         if (!context.mounted) return;
@@ -193,48 +193,6 @@ class SideBarBrand extends ConsumerWidget {
       ],
     );
   }
-}
-
-Future<String?> _showAdminOtpDialog(BuildContext context) {
-  final controller = TextEditingController();
-  return showDialog<String>(
-    context: context,
-    builder: (context) => AlertDialog(
-      backgroundColor: Colors.white,
-      title: const Text('OTP 2차 인증'),
-      content: SizedBox(
-        width: 400,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('관리자 OTP 번호 6자리를 입력하세요.'),
-            const SizedBox(height: 14),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              maxLength: 6,
-              obscureText: true,
-              obscuringCharacter: '•',
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'OTP 인증번호'),
-              onSubmitted: (_) => Navigator.pop(context, controller.text),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('취소'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, controller.text),
-          child: const Text('인증'),
-        ),
-      ],
-    ),
-  );
 }
 
 class SideBarNewApprovalButton extends ConsumerWidget {

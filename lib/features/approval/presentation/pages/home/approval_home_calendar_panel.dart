@@ -68,8 +68,7 @@ class _ApprovalHomeCalendarPanelState
 
   bool _isFieldTeam(String userId) {
     final account = _accountFor(userId);
-    return account?.department.replaceAll(RegExp(r'\s+'), '').contains('현장') ??
-        false;
+    return account != null && isFieldTeamDepartment(account.department);
   }
 
   EmployeeAccount? _accountFor(String userId) => ref

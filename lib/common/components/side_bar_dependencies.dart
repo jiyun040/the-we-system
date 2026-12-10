@@ -11,4 +11,5 @@ export 'package:the_we_system/core/router/app_router.dart';
 export 'package:the_we_system/features/approval/domain/entities/form/approval_form.dart';
 export 'package:the_we_system/features/approval/presentation/controllers/approval_providers.dart';
 export 'package:the_we_system/features/approval/presentation/models/approval_local_models.dart';
+export 'package:the_we_system/features/approval/presentation/widgets/admin_otp_dialog.dart';
 export 'package:the_we_system/features/approval/presentation/widgets/approval_dialogs.dart';
