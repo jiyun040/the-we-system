@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:the_we_system/common/components/mobile_navigation.dart';
 import 'package:the_we_system/common/components/side_bar.dart';
+import 'package:the_we_system/common/components/side_bar_sections.dart';
 import 'package:the_we_system/core/router/app_router.dart';
 import 'package:the_we_system/features/approval/presentation/controllers/approval_providers.dart';
 import 'package:the_we_system/features/approval/presentation/models/approval_local_models.dart';
@@ -98,5 +99,50 @@ void main() {
     );
     expect(find.byType(SideBar), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+  });
+
+  testWidgets('사이드바 로고를 누르면 홈으로 이동한다', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 1000);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final router = GoRouter(
+      initialLocation: '/other',
+      routes: [
+        GoRoute(
+          name: AppRouteName.home,
+          path: AppRoutePath.home,
+          builder: (context, state) => const ApprovalHomePage(),
+        ),
+        GoRoute(
+          path: '/other',
+          builder: (context, state) => const Scaffold(
+            body: SideBarBrand(isCompact: false, currentUser: null),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    final state = signedOutApprovalState.copyWith(
+      currentUser: _account,
+      accounts: const [_account],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          approvalDashboardControllerProvider.overrideWith(
+            () => _NavigationTestController(state),
+          ),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ApprovalHomePage), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('side-bar-brand-home')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ApprovalHomePage), findsOneWidget);
   });
 }

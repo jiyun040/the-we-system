@@ -97,6 +97,14 @@ void main() {
     expect(monthly.where((value) => value.contains('출장비')), isEmpty);
   });
 
+  test('statement footer block reaches the bottom margin of the page', () {
+    final bottom = statementPageShapes()
+        .map((shape) => shape.y + shape.height)
+        .reduce((a, b) => a > b ? a : b);
+    expect(bottom, closeTo(841.89 - 24, .01));
+    expect(statementPageImages.last.asset, contains('seal'));
+  });
+
   testWidgets('mobile statement fits one page and supports pinch zoom', (
     tester,
   ) async {

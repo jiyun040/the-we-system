@@ -65,21 +65,29 @@ class SideBarBrand extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            TheWeLogo(height: isPhone ? 30 : 34, bytes: state?.customLogoBytes),
-            if (!isCompact) ...[
-              TheWeGaps.horizontalLg,
-              Expanded(
-                child: Text(
-                  state?.portalName ?? '우리기술 ERP',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TheWeTextStyle.title,
-                ),
+        InkWell(
+          key: const ValueKey('side-bar-brand-home'),
+          borderRadius: BorderRadius.circular(TheWeRadius.lg),
+          onTap: () => context.goNamed(AppRouteName.home),
+          child: Row(
+            children: [
+              TheWeLogo(
+                height: isPhone ? 30 : 34,
+                bytes: state?.customLogoBytes,
               ),
+              if (!isCompact) ...[
+                TheWeGaps.horizontalLg,
+                Expanded(
+                  child: Text(
+                    state?.portalName ?? '우리기술 ERP',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TheWeTextStyle.title,
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
         if (!isCompact && currentUser != null) ...[
           TheWeGaps.verticalXl,
