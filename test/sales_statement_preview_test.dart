@@ -56,6 +56,47 @@ void main() {
     },
   );
 
+  test('short daily site lists PDAM, travel and negotiation separately', () {
+    final item = SalesLedgerEntry.fromJson({
+      'startDate': '2026-11-03',
+      'endDate': '2026-11-11',
+      'elevator': '1호기',
+      'installment': 1,
+      'adjustmentAmount': 250000,
+    });
+    final statement = SalesStatement(
+      projectName: '현장',
+      items: [item],
+      noteOptions: const {'days'},
+    );
+    final text = statementPageText(
+      statement,
+      0,
+      DateTime(2026, 11, 11),
+    ).map((value) => value.text).toList();
+    expect(
+      text,
+      containsAllInOrder(['1. PDAM시스템 공급', 'SET', '1', '1,440,000']),
+    );
+    expect(text, contains('9일'));
+    expect(
+      text,
+      containsAllInOrder(['2. 출장비', '2일', 'SET', '2', '500,000', '50,000']),
+    );
+    expect(
+      text,
+      containsAllInOrder(['3. 네고', '식', '1', '-250,000', '-25,000']),
+    );
+    expect(text, contains('1,859,000'));
+
+    final monthly = statementPageText(
+      SalesStatement(projectName: '현장', items: [item], billingType: '월대'),
+      0,
+      DateTime(2026, 11, 11),
+    ).map((value) => value.text).toList();
+    expect(monthly.where((value) => value.contains('출장비')), isEmpty);
+  });
+
   testWidgets('mobile statement fits one page and supports pinch zoom', (
     tester,
   ) async {

@@ -605,12 +605,7 @@ class _StatementDialogState extends State<_StatementDialog> {
       children: [
         Row(
           children: [
-            Expanded(
-              child: TheWeModalHeader(
-                title: '내역서',
-                onClose: () => Navigator.pop(context),
-              ),
-            ),
+            Expanded(child: TheWeModalHeader(title: '내역서')),
             OutlinedButton.icon(
               onPressed: _editNotes,
               icon: const Icon(Icons.edit_note_outlined),
@@ -633,6 +628,14 @@ class _StatementDialogState extends State<_StatementDialog> {
                   ),
                 ),
               ),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: '닫기',
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.close_rounded, size: 20),
+              splashRadius: 18,
+              color: TheWeColor.black500,
             ),
           ],
         ),

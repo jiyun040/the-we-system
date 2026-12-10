@@ -7,13 +7,9 @@ import '../domain/sales_ledger_entry.dart';
 import '../domain/sales_ledger_order.dart';
 import '../domain/sales_statement_notes.dart';
 
-const salesExcelMime =
-    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const _office =
-    'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const salesExcelMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const _office = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
-/// Patches only live input cells in the supplied Excel templates. Original
-/// styles, images, merged cells, column widths and print settings remain intact.
 class SalesTemplateWorkbook {
   SalesTemplateWorkbook(Uint8List bytes) {
     final archive = ZipDecoder().decodeBytes(bytes);
@@ -74,7 +70,6 @@ class SalesTemplateWorkbook {
       XmlAttribute(XmlName.parts('r'), address),
     ]);
     r.children.add(c);
-    // SpreadsheetML cells must occur in increasing column order.
     final cells = r.findElements('c').toList()
       ..sort(
         (a, b) => columnNumber(
@@ -364,6 +359,18 @@ String salesNote(SalesLedgerEntry item) =>
     : [item.note, item.adjustmentReason].where((s) => s.isNotEmpty).join(' / ');
 String salesPeriod(SalesLedgerEntry item) =>
     '${item.startDate == null ? "-" : DateFormat('yy-MM-dd').format(item.startDate!)} ~ ${item.endDate == null ? "사용중" : DateFormat('MM-dd').format(item.endDate!)}';
+String statementRowPeriod(StatementRow row) => switch (row.kind) {
+  StatementRowKind.supply =>
+    '${row.item.elevator} ${row.item.installment}회 : ${salesPeriod(row.item)}',
+  StatementRowKind.travel => '${row.quantity}일',
+  StatementRowKind.negotiation => '',
+};
+
+String statementRowNote(StatementRow row, Set<String> options) =>
+    row.kind == StatementRowKind.supply
+    ? statementItemNote(row.item, options: options)
+    : '';
+
 num? _excelDate(DateTime? d) => d == null
     ? null
     : DateTime.utc(
@@ -380,7 +387,6 @@ Future<Uint8List> ledgerTemplateXlsx(
   return buildLedgerTemplate(bytes.buffer.asUint8List(), items, month);
 }
 
-/// Creates one workbook with a separate worksheet for each month.
 Future<Uint8List> annualLedgerTemplateXlsx(
   Map<int, List<SalesLedgerEntry>> monthlyItems,
   int year,
@@ -546,7 +552,7 @@ XmlDocument _buildLedgerSheet(
       book.color('B$r', 'FFF4B544', textColor: 'FF5C3A00');
       book.color('N$r', 'FFF4B544', textColor: 'FF5C3A00');
     }
-    // 계산서 발행처에 해당하는 시공사 또는 협력사 칸만 같은 초록색으로 표시한다.
+    // 계산서 발행처에 해당하는 시공사 또는 협력사 칸만 같은 초록색으로 표시
     final issuerColumn = item.invoiceIssuerType == '시공사'
         ? 'C'
         : (item.invoiceIssuerType == '협력사' ? 'D' : null);
@@ -794,14 +800,12 @@ Uint8List buildStatementTemplate(
   book.enlargeStatementFonts();
   final original = book.sheet.copy();
   final pages = <XmlDocument>[];
-  final rows = statementRows(statement.items);
+  final rows = statementRows(
+    statement.items,
+    billingType: statement.billingType,
+  );
   final pageCount = rows.isEmpty ? 1 : (rows.length / 17).ceil();
-  final overall = rows.fold<int>(0, (s, row) {
-    final amount = row.$2
-        ? -row.$1.adjustmentAmount
-        : statementSupplyAmount(row.$1, billingType: statement.billingType);
-    return s + amount + (amount * .1).round();
-  });
+  final overall = rows.fold<int>(0, (s, row) => s + row.amount + row.vat);
   for (var page = 0; page < pageCount; page++) {
     book.sheet = original.copy();
     final first = statement.items.firstOrNull;
@@ -830,25 +834,20 @@ Uint8List buildStatementTemplate(
         continue;
       }
       final row = rows[index];
-      final item = row.$1;
-      final amount = row.$2
-          ? -item.adjustmentAmount
-          : statementSupplyAmount(item, billingType: statement.billingType);
-      final vat = (amount * .1).round();
+      final amount = row.amount;
+      final vat = row.vat;
       supply += amount;
       tax += vat;
-      quantity++;
+      quantity += row.quantity;
       final values = <Object?>[
-        row.$2 ? '네고' : '${index + 1}. PDAM시스템 공급',
-        row.$2
-            ? ''
-            : '${item.elevator} ${item.installment}회 : ${salesPeriod(item)}',
-        row.$2 ? '식' : 'SET',
-        1,
+        row.title(index + 1),
+        statementRowPeriod(row),
+        row.unit,
+        row.quantity,
         amount,
         vat,
         amount + vat,
-        row.$2 ? '' : statementItemNote(item, options: statement.noteOptions),
+        statementRowNote(row, statement.noteOptions),
       ];
       for (var c = 0; c < 8; c++) {
         book.set(
@@ -870,7 +869,7 @@ Uint8List buildStatementTemplate(
     }.entries) {
       book.set('${e.key}29', e.value, formula: 'SUM(${e.key}12:${e.key}28)');
     }
-    final pageItems = rows.skip(page * 17).take(17).map((row) => row.$1);
+    final pageItems = rows.skip(page * 17).take(17).map((row) => row.item);
     final footerNotes = statementFooterNotes(
       pageItems,
       options: statement.noteOptions,

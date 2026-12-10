@@ -7,8 +7,9 @@ import '../domain/sales_ledger_entry.dart';
 import '../domain/sales_statement_notes.dart';
 import '../export/sales_template_workbook.dart';
 
-// A4 coordinates calibrated from the supplied worksheet's printed cell bounds.
-// The background is the blank source worksheet including its original drawings.
+List<StatementRow> _rows(SalesStatement statement) =>
+    statementRows(statement.items, billingType: statement.billingType);
+
 class StatementText {
   const StatementText(
     this.text,
@@ -35,13 +36,8 @@ List<StatementText> statementPageText(
   final output = <StatementText>[];
   final first = statement.items.firstOrNull;
   final money = NumberFormat('#,##0');
-  final rows = statementRows(statement.items);
-  final all = rows.fold<int>(0, (s, row) {
-    final amount = row.$2
-        ? -row.$1.adjustmentAmount
-        : statementSupplyAmount(row.$1, billingType: statement.billingType);
-    return s + amount + (amount * .1).round();
-  });
+  final rows = _rows(statement);
+  final all = rows.fold<int>(0, (s, row) => s + row.amount + row.vat);
   output.addAll([
     StatementText(
       first?.invoiceIssuerName ?? '',
@@ -87,25 +83,20 @@ List<StatementText> statementPageText(
     final index = page * 17 + i;
     if (index >= rows.length) break;
     final row = rows[index];
-    final item = row.$1;
-    final amount = row.$2
-        ? -item.adjustmentAmount
-        : statementSupplyAmount(item, billingType: statement.billingType);
-    final vat = (amount * .1).round();
+    final amount = row.amount;
+    final vat = row.vat;
     supply += amount;
     tax += vat;
-    count++;
+    count += row.quantity;
     final values = [
-      row.$2 ? '네고' : '${index + 1}. PDAM시스템 공급',
-      row.$2
-          ? ''
-          : '${item.elevator} ${item.installment}회 : ${salesPeriod(item)}',
-      row.$2 ? '식' : 'SET',
-      '1',
+      row.title(index + 1),
+      statementRowPeriod(row),
+      row.unit,
+      '${row.quantity}',
       money.format(amount),
       money.format(vat),
       money.format(amount + vat),
-      row.$2 ? '' : statementItemNote(item, options: statement.noteOptions),
+      statementRowNote(row, statement.noteOptions),
     ];
     for (var c = 0; c < 8; c++) {
       output.add(
@@ -142,7 +133,7 @@ List<StatementText> statementPageText(
     );
   }
   final footerNotes = statementFooterNotes(
-    rows.skip(page * 17).take(17).map((row) => row.$1),
+    rows.skip(page * 17).take(17).map((row) => row.item),
     options: statement.noteOptions,
   );
   if (footerNotes.isNotEmpty) {
@@ -174,9 +165,9 @@ class SalesStatementPreview extends StatelessWidget {
   final DateTime issued;
   @override
   Widget build(BuildContext context) {
-    final pages = statementRows(statement.items).isEmpty
+    final pages = _rows(statement).isEmpty
         ? 1
-        : (statementRows(statement.items).length / 17).ceil();
+        : (_rows(statement).length / 17).ceil();
     if (MediaQuery.sizeOf(context).width < 520) {
       return LayoutBuilder(
         builder: (context, constraints) {
@@ -248,9 +239,7 @@ class SalesStatementPreview extends StatelessWidget {
           child: ColoredBox(color: Colors.white),
         ),
         if (statementFooterNotes(
-          statementRows(
-            statement.items,
-          ).skip(page * 17).take(17).map((row) => row.$1),
+          _rows(statement).skip(page * 17).take(17).map((row) => row.item),
           options: statement.noteOptions,
         ).isNotEmpty)
           const Positioned(
@@ -317,9 +306,9 @@ Future<Uint8List> statementTemplatePdf(SalesStatement statement) async {
   final doc = pw.Document(
     theme: pw.ThemeData.withFont(base: font, bold: bold),
   );
-  final pages = statementRows(statement.items).isEmpty
+  final pages = _rows(statement).isEmpty
       ? 1
-      : (statementRows(statement.items).length / 17).ceil();
+      : (_rows(statement).length / 17).ceil();
   final now = DateTime.now();
   for (var page = 0; page < pages; page++) {
     doc.addPage(
@@ -339,9 +328,7 @@ Future<Uint8List> statementTemplatePdf(SalesStatement statement) async {
               child: pw.Container(color: PdfColors.white),
             ),
             if (statementFooterNotes(
-              statementRows(
-                statement.items,
-              ).skip(page * 17).take(17).map((row) => row.$1),
+              _rows(statement).skip(page * 17).take(17).map((row) => row.item),
               options: statement.noteOptions,
             ).isNotEmpty)
               pw.Positioned(
