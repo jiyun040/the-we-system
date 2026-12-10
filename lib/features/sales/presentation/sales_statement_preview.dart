@@ -100,13 +100,6 @@ List<StatementShape> statementPageShapes() => [
     _accountHeight + _notesHeight,
     0xFFEBF1DE,
   ),
-  const StatementShape(
-    _left,
-    _totalTop + _totalHeight + _accountHeight,
-    _contentWidth,
-    .5,
-    0xFFFFFFFF,
-  ),
 ];
 
 const statementPageImages = [
