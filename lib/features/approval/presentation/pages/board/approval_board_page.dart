@@ -10,9 +10,12 @@ import 'package:the_we_system/common/components/mobile_navigation.dart';
 import 'package:the_we_system/common/components/side_bar.dart';
 import 'package:the_we_system/common/components/the_we_dropdown.dart';
 import 'package:the_we_system/common/components/the_we_modal.dart';
+import 'package:the_we_system/common/components/the_we_snack_bar.dart';
 import 'package:the_we_system/common/constants/color.dart';
 import 'package:the_we_system/common/constants/text_style.dart';
+import 'package:the_we_system/core/network/api_exception.dart';
 import 'package:the_we_system/core/network/dio_provider.dart';
+import 'package:the_we_system/features/approval/data/datasources/board_attachment_api.dart';
 import 'package:the_we_system/features/approval/domain/entities/document/approval_attachment.dart';
 import 'package:the_we_system/features/approval/presentation/controllers/approval_providers.dart';
 import 'package:the_we_system/features/approval/presentation/widgets/approval_document_sheet_attachments.dart';
@@ -214,33 +217,39 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
       for (final id in (post?['userIds'] as List<dynamic>? ?? const []))
         id.toString(),
     };
-    var files = (post?['attachments'] as List<dynamic>? ?? const [])
-        .whereType<Map>()
-        .map(
-          (item) =>
-              ApprovalAttachment.fromJson(Map<String, dynamic>.from(item)),
-        )
-        .toList();
+
+    final savedFiles = BoardAttachmentInfo.listFrom(post?['attachments']);
+    final removedFileIds = <String>{};
+    final pendingFiles = <BoardPendingFile>[];
+    var savedPostId = post?['id']?.toString();
     var message = '';
+    var progress = '';
     var saving = false;
     var draggingFiles = false;
+
+    int attachedCount() => savedFiles.length + pendingFiles.length;
 
     Future<void> addFiles(
       Iterable<XFile> selectedFiles,
       StateSetter update,
     ) async {
       for (final file in selectedFiles) {
-        if (files.length >= 5) break;
-        final bytes = await file.readAsBytes();
-        if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
-          update(() => message = '파일은 각 10MB 이하로 첨부해 주세요.');
+        if (attachedCount() >= boardAttachmentMaxCount) {
+          update(
+            () => message = '첨부파일은 $boardAttachmentMaxCount개까지 등록할 수 있습니다.',
+          );
+          break;
+        }
+        final length = await file.length();
+        if (length <= 0 || length > boardAttachmentMaxBytes) {
+          update(() => message = '파일은 각 100MB 이하로 첨부해 주세요.');
           continue;
         }
-        files.add(
-          ApprovalAttachment.fromBytes(
+        pendingFiles.add(
+          BoardPendingFile(
             name: file.name,
             mimeType: file.mimeType ?? 'application/octet-stream',
-            bytes: bytes,
+            bytes: await file.readAsBytes(),
           ),
         );
       }
@@ -399,14 +408,18 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           OutlinedButton.icon(
-                            onPressed: saving || files.length >= 5
+                            onPressed:
+                                saving ||
+                                    attachedCount() >= boardAttachmentMaxCount
                                 ? null
                                 : () async {
                                     final picked = await openFiles();
                                     await addFiles(picked, update);
                                   },
                             icon: const Icon(Icons.attach_file),
-                            label: const Text('자료 첨부 (최대 5개)'),
+                            label: const Text(
+                              '자료 첨부 (최대 $boardAttachmentMaxCount개, 각 100MB)',
+                            ),
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -419,37 +432,40 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                                   : TheWeColor.black500,
                             ),
                           ),
-                          if (files.isNotEmpty) ...[
+                          if (attachedCount() > 0) ...[
                             const SizedBox(height: 12),
                             Wrap(
                               spacing: 8,
                               runSpacing: 8,
                               children: [
-                                for (final file in files)
-                                  InputChip(
-                                    avatar: const Icon(
-                                      Icons.attach_file_outlined,
-                                      size: 18,
-                                    ),
-                                    label: ConstrainedBox(
-                                      constraints: const BoxConstraints(
-                                        maxWidth: 360,
-                                      ),
-                                      child: Text(
-                                        file.name,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    tooltip: '미리보기',
+                                for (final file in savedFiles)
+                                  _attachmentChip(
+                                    name: file.name,
+                                    onPressed: () => _openAttachment(file),
+                                    onDeleted: saving
+                                        ? null
+                                        : () => update(() {
+                                            savedFiles.remove(file);
+                                            removedFileIds.add(file.id);
+                                          }),
+                                  ),
+                                for (final file in pendingFiles)
+                                  _attachmentChip(
+                                    name: file.name,
                                     onPressed: () =>
                                         showApprovalAttachmentPreview(
                                           context,
-                                          file,
+                                          ApprovalAttachment.fromBytes(
+                                            name: file.name,
+                                            mimeType: file.mimeType,
+                                            bytes: file.bytes,
+                                          ),
                                         ),
                                     onDeleted: saving
                                         ? null
-                                        : () =>
-                                              update(() => files.remove(file)),
+                                        : () => update(
+                                            () => pendingFiles.remove(file),
+                                          ),
                                   ),
                               ],
                             ),
@@ -458,6 +474,8 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                       ),
                     ),
                   ),
+                  if (progress.isNotEmpty)
+                    Text(progress, style: TheWeTextStyle.caption),
                   if (message.isNotEmpty)
                     Text(
                       message,
@@ -496,19 +514,50 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                               ? selectedUserIds.toList()
                               : <String>[],
                           'roomId': ?roomId,
-                          'attachments': files
-                              .map((file) => file.toJson())
-                              .toList(),
                           if (selectedRoomId != null) 'roomId': selectedRoomId,
                         };
-                        if (post == null) {
-                          await ref
-                              .read<Dio>(dioProvider)
-                              .post('/board/posts', data: data);
+
+                        final dio = ref.read<Dio>(dioProvider);
+                        if (savedPostId == null) {
+                          final created = await dio.post<Map<String, dynamic>>(
+                            '/board/posts',
+                            data: data,
+                          );
+                          savedPostId = created.data?['id']?.toString();
                         } else {
-                          await ref
-                              .read<Dio>(dioProvider)
-                              .patch('/board/posts/${post['id']}', data: data);
+                          await dio.patch(
+                            '/board/posts/$savedPostId',
+                            data: data,
+                          );
+                        }
+
+                        final postId = savedPostId;
+                        if (postId == null) {
+                          throw const ApiException('게시글을 저장하지 못했습니다.');
+                        }
+
+                        final attachments = BoardAttachmentApi(dio);
+                        for (final id in removedFileIds.toList()) {
+                          await attachments.delete(id);
+                          removedFileIds.remove(id);
+                        }
+                        final total = pendingFiles.length;
+                        var done = 0;
+                        while (pendingFiles.isNotEmpty) {
+                          final file = pendingFiles.first;
+                          update(
+                            () => progress =
+                                '첨부파일 업로드 중 (${done + 1}/$total) ${file.name}',
+                          );
+                          final uploaded = await attachments.upload(
+                            postId,
+                            file,
+                          );
+                          update(() {
+                            pendingFiles.removeAt(0);
+                            savedFiles.add(uploaded);
+                          });
+                          done++;
                         }
                         if (!dialogContext.mounted) return;
                         Navigator.pop(dialogContext);
@@ -516,9 +565,17 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                       } on DioException catch (cause) {
                         update(() {
                           saving = false;
-                          message =
-                              cause.response?.data?.toString() ??
-                              '게시글을 저장하지 못했습니다.';
+                          progress = '';
+                          message = ApiException.fromDio(cause).message;
+                        });
+                      } on ApiException catch (cause) {
+                        update(() {
+                          saving = false;
+                          progress = '';
+                          message = savedPostId == null
+                              ? cause.message
+                              : '게시글은 저장했지만 첨부파일을 모두 반영하지 못했습니다. '
+                                    '다시 저장하면 남은 파일을 이어서 올립니다. (${cause.message})';
                         });
                       }
                     },
@@ -554,15 +611,65 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
     }
   }
 
-  Future<void> _openAttachment(ApprovalAttachment attachment) async {
-    await showApprovalAttachmentPreview(context, attachment);
+  Widget _attachmentChip({
+    required String name,
+    required VoidCallback onPressed,
+    required VoidCallback? onDeleted,
+  }) => InputChip(
+    avatar: const Icon(Icons.attach_file_outlined, size: 18),
+    label: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 360),
+      child: Text(name, overflow: TextOverflow.ellipsis),
+    ),
+    tooltip: '미리보기',
+    onPressed: onPressed,
+    onDeleted: onDeleted,
+  );
+
+  Future<Uint8List?> _fetchAttachment(BoardAttachmentInfo attachment) async {
+    showTheWeSnackBar(
+      context,
+      message: '${attachment.name} 파일을 불러오는 중입니다.',
+      type: TheWeSnackBarType.info,
+    );
+    try {
+      final bytes = await BoardAttachmentApi(
+        ref.read<Dio>(dioProvider),
+      ).download(attachment.id);
+      if (mounted) ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      return bytes;
+    } on ApiException catch (error) {
+      if (mounted) {
+        showTheWeSnackBar(
+          context,
+          message: '첨부파일을 불러오지 못했습니다. ${error.message}',
+          type: TheWeSnackBarType.error,
+        );
+      }
+      return null;
+    }
   }
 
-  Future<void> _downloadAttachment(ApprovalAttachment attachment) async {
+  Future<void> _openAttachment(BoardAttachmentInfo attachment) async {
+    final bytes = await _fetchAttachment(attachment);
+    if (bytes == null || !mounted) return;
+    await showApprovalAttachmentPreview(
+      context,
+      ApprovalAttachment.fromBytes(
+        name: attachment.name,
+        mimeType: attachment.mimeType,
+        bytes: bytes,
+      ),
+    );
+  }
+
+  Future<void> _downloadAttachment(BoardAttachmentInfo attachment) async {
+    final bytes = await _fetchAttachment(attachment);
+    if (bytes == null) return;
     final dot = attachment.name.lastIndexOf('.');
     await FileSaver.instance.saveFile(
       name: dot > 0 ? attachment.name.substring(0, dot) : attachment.name,
-      bytes: Uint8List.fromList(attachment.bytes),
+      bytes: bytes,
       fileExtension: dot > 0 ? attachment.name.substring(dot + 1) : 'bin',
       mimeType: MimeType.custom,
       customMimeType: attachment.mimeType,
@@ -576,13 +683,7 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
       await prefs.setString('board-room-$roomId', post['id'].toString());
       if (!mounted) return;
     }
-    final attachments = (post['attachments'] as List<dynamic>? ?? const [])
-        .whereType<Map>()
-        .map(
-          (item) =>
-              ApprovalAttachment.fromJson(Map<String, dynamic>.from(item)),
-        )
-        .toList();
+    final attachments = BoardAttachmentInfo.listFrom(post['attachments']);
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => TheWeModalSurface(
@@ -789,21 +890,15 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                                 style: TheWeTextStyle.body,
                               ),
                               const SizedBox(height: 8),
-                              for (final raw
-                                  in (post['attachments'] as List<dynamic>? ??
-                                      const []))
-                                if (raw is Map)
-                                  TextButton.icon(
-                                    onPressed: () => _openAttachment(
-                                      ApprovalAttachment.fromJson(
-                                        Map<String, dynamic>.from(raw),
-                                      ),
-                                    ),
-                                    icon: const Icon(Icons.attach_file),
-                                    label: Text(
-                                      raw['name']?.toString() ?? '첨부파일',
-                                    ),
-                                  ),
+                              for (final attachment
+                                  in BoardAttachmentInfo.listFrom(
+                                    post['attachments'],
+                                  ))
+                                TextButton.icon(
+                                  onPressed: () => _openAttachment(attachment),
+                                  icon: const Icon(Icons.attach_file),
+                                  label: Text(attachment.name),
+                                ),
                               if (post['authorId'] == state?.currentUser?.id ||
                                   (state?.currentUser?.isAdmin == true ||
                                       state
