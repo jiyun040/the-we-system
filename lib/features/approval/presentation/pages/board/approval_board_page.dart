@@ -2,7 +2,6 @@ import 'dart:typed_data';
 import 'dart:developer' as developer;
 
 import 'package:dio/dio.dart';
-import 'package:file_saver/file_saver.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,12 +14,30 @@ import 'package:the_we_system/common/constants/color.dart';
 import 'package:the_we_system/common/constants/text_style.dart';
 import 'package:the_we_system/core/network/api_exception.dart';
 import 'package:the_we_system/core/network/dio_provider.dart';
+import 'package:the_we_system/core/platform/link_download.dart';
 import 'package:the_we_system/features/approval/data/datasources/board_attachment_api.dart';
 import 'package:the_we_system/features/approval/domain/entities/document/approval_attachment.dart';
 import 'package:the_we_system/features/approval/presentation/controllers/approval_providers.dart';
 import 'package:the_we_system/features/approval/presentation/widgets/approval_document_sheet_attachments.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+const _previewMaxBytes = 30 * 1024 * 1024;
+
+bool _canPreview(String name, String mimeType, int size) {
+  if (size > _previewMaxBytes) return false;
+  final lower = name.toLowerCase();
+  return mimeType.startsWith('image/') ||
+      mimeType.startsWith('text/') ||
+      mimeType == 'application/pdf' ||
+      const [
+        '.png', '.jpg', '.jpeg', '.gif', '.webp', '.pdf', //
+        '.txt', '.csv', '.json', '.md', '.xml',
+      ].any(lower.endsWith);
+}
+
+String _formatPercent(int sent, int total) =>
+    total <= 0 ? '0%' : '${(sent * 100 ~/ total).clamp(0, 100)}%';
 
 class ApprovalBoardPage extends ConsumerStatefulWidget {
   const ApprovalBoardPage({
@@ -242,14 +259,15 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
         }
         final length = await file.length();
         if (length <= 0 || length > boardAttachmentMaxBytes) {
-          update(() => message = '파일은 각 100MB 이하로 첨부해 주세요.');
+          update(() => message = '파일은 각 1GB 이하로 첨부해 주세요.');
           continue;
         }
         pendingFiles.add(
           BoardPendingFile(
             name: file.name,
             mimeType: file.mimeType ?? 'application/octet-stream',
-            bytes: await file.readAsBytes(),
+            size: length,
+            file: file,
           ),
         );
       }
@@ -418,7 +436,7 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                                   },
                             icon: const Icon(Icons.attach_file),
                             label: const Text(
-                              '자료 첨부 (최대 $boardAttachmentMaxCount개, 각 100MB)',
+                              '자료 첨부 (최대 $boardAttachmentMaxCount개, 각 1GB)',
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -452,15 +470,7 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                                 for (final file in pendingFiles)
                                   _attachmentChip(
                                     name: file.name,
-                                    onPressed: () =>
-                                        showApprovalAttachmentPreview(
-                                          context,
-                                          ApprovalAttachment.fromBytes(
-                                            name: file.name,
-                                            mimeType: file.mimeType,
-                                            bytes: file.bytes,
-                                          ),
-                                        ),
+                                    onPressed: () => _previewPendingFile(file),
                                     onDeleted: saving
                                         ? null
                                         : () => update(
@@ -545,13 +555,16 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                         var done = 0;
                         while (pendingFiles.isNotEmpty) {
                           final file = pendingFiles.first;
-                          update(
-                            () => progress =
-                                '첨부파일 업로드 중 (${done + 1}/$total) ${file.name}',
-                          );
+                          final label =
+                              '첨부파일 업로드 중 (${done + 1}/$total) ${file.name}';
+                          update(() => progress = '$label 0%');
                           final uploaded = await attachments.upload(
                             postId,
                             file,
+                            onProgress: (sent) => update(
+                              () => progress =
+                                  '$label ${_formatPercent(sent, file.size)}',
+                            ),
                           );
                           update(() {
                             pendingFiles.removeAt(0);
@@ -650,7 +663,32 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
     }
   }
 
+  Future<void> _previewPendingFile(BoardPendingFile file) async {
+    if (!_canPreview(file.name, file.mimeType, file.size)) {
+      showTheWeSnackBar(
+        context,
+        message: '이 파일은 미리보기를 지원하지 않습니다. 올린 뒤 내려받아 확인해 주세요.',
+        type: TheWeSnackBarType.info,
+      );
+      return;
+    }
+    final bytes = await file.file.readAsBytes();
+    if (!mounted) return;
+    await showApprovalAttachmentPreview(
+      context,
+      ApprovalAttachment.fromBytes(
+        name: file.name,
+        mimeType: file.mimeType,
+        bytes: bytes,
+      ),
+    );
+  }
+
   Future<void> _openAttachment(BoardAttachmentInfo attachment) async {
+    if (!_canPreview(attachment.name, attachment.mimeType, attachment.size)) {
+      await _downloadAttachment(attachment);
+      return;
+    }
     final bytes = await _fetchAttachment(attachment);
     if (bytes == null || !mounted) return;
     await showApprovalAttachmentPreview(
@@ -664,16 +702,35 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
   }
 
   Future<void> _downloadAttachment(BoardAttachmentInfo attachment) async {
-    final bytes = await _fetchAttachment(attachment);
-    if (bytes == null) return;
-    final dot = attachment.name.lastIndexOf('.');
-    await FileSaver.instance.saveFile(
-      name: dot > 0 ? attachment.name.substring(0, dot) : attachment.name,
-      bytes: bytes,
-      fileExtension: dot > 0 ? attachment.name.substring(dot + 1) : 'bin',
-      mimeType: MimeType.custom,
-      customMimeType: attachment.mimeType,
+    showTheWeSnackBar(
+      context,
+      message: '${attachment.name} 다운로드를 시작합니다.',
+      type: TheWeSnackBarType.info,
     );
+    try {
+      final url = await BoardAttachmentApi(
+        ref.read<Dio>(dioProvider),
+      ).downloadLink(attachment.id);
+      await startLinkDownload(
+        url: url,
+        name: attachment.name,
+        mimeType: attachment.mimeType,
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      showTheWeSnackBar(
+        context,
+        message: '첨부파일을 내려받지 못했습니다. ${error.message}',
+        type: TheWeSnackBarType.error,
+      );
+    } on Object {
+      if (!mounted) return;
+      showTheWeSnackBar(
+        context,
+        message: '첨부파일을 내려받지 못했습니다. 잠시 후 다시 시도해 주세요.',
+        type: TheWeSnackBarType.error,
+      );
+    }
   }
 
   Future<void> _openPostDetail(Map<String, dynamic> post) async {

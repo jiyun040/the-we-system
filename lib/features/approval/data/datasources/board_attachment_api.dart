@@ -1,11 +1,14 @@
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:the_we_system/core/network/api_exception.dart';
 
 const boardAttachmentMaxCount = 10;
-const boardAttachmentMaxBytes = 100 * 1024 * 1024;
+const boardAttachmentMaxBytes = 1024 * 1024 * 1024;
 const _transferTimeout = Duration(minutes: 10);
+const _chunkTimeout = Duration(minutes: 5);
+const _chunkRetries = 3;
 
 class BoardAttachmentInfo {
   const BoardAttachmentInfo({
@@ -43,19 +46,21 @@ class BoardPendingFile {
   const BoardPendingFile({
     required this.name,
     required this.mimeType,
-    required this.bytes,
+    required this.size,
+    required this.file,
   });
 
   final String name;
   final String mimeType;
-  final Uint8List bytes;
-}
+  final int size;
+  final XFile file;
 
-DioMediaType? _mediaType(String mimeType) {
-  try {
-    return DioMediaType.parse(mimeType);
-  } on FormatException {
-    return null;
+  Future<Uint8List> readRange(int start, int end) async {
+    final builder = BytesBuilder(copy: false);
+    await for (final chunk in file.openRead(start, end)) {
+      builder.add(chunk);
+    }
+    return builder.takeBytes();
   }
 }
 
@@ -65,23 +70,95 @@ class BoardAttachmentApi {
 
   Future<BoardAttachmentInfo> upload(
     String postId,
-    BoardPendingFile file,
-  ) async {
+    BoardPendingFile file, {
+    void Function(int sent)? onProgress,
+  }) async {
+    String? uploadId;
+    try {
+      final started = await _dio.post<Map<String, dynamic>>(
+        '/board/posts/$postId/uploads',
+        data: {'name': file.name, 'mimeType': file.mimeType, 'size': file.size},
+      );
+      uploadId = started.data?['uploadId']?.toString();
+      final chunkSize = (started.data?['chunkSize'] as num?)?.toInt() ?? 0;
+      if (uploadId == null || chunkSize <= 0) {
+        throw const ApiException('첨부파일 업로드를 시작하지 못했습니다.');
+      }
+      var offset = 0;
+      while (offset < file.size) {
+        final end = offset + chunkSize < file.size
+            ? offset + chunkSize
+            : file.size;
+        offset = await _sendChunk(
+          uploadId,
+          offset,
+          await file.readRange(offset, end),
+        );
+        onProgress?.call(offset);
+      }
+      final completed = await _dio.post<Map<String, dynamic>>(
+        '/board/uploads/$uploadId/complete',
+      );
+      return BoardAttachmentInfo.fromJson(completed.data ?? const {});
+    } on DioException catch (error) {
+      await _cancel(uploadId);
+      throw ApiException.fromDio(error);
+    } on ApiException {
+      await _cancel(uploadId);
+      rethrow;
+    }
+  }
+
+  Future<int> _sendChunk(String uploadId, int offset, Uint8List bytes) async {
+    for (var attempt = 1; ; attempt++) {
+      try {
+        final response = await _dio.put<Map<String, dynamic>>(
+          '/board/uploads/$uploadId',
+          queryParameters: {'offset': offset},
+          data: bytes,
+          options: Options(
+            contentType: 'application/octet-stream',
+            headers: {Headers.contentLengthHeader: bytes.length},
+            receiveTimeout: _chunkTimeout,
+          ),
+        );
+        final received = response.data?['received'];
+        if (received is! num) {
+          throw const ApiException('첨부파일 업로드 상태를 확인하지 못했습니다.');
+        }
+        return received.toInt();
+      } on DioException catch (error) {
+        final data = error.response?.data;
+        // 서버가 받은 위치가 다르면 그 위치부터 이어서 보낸다.
+        if (error.response?.statusCode == 409 &&
+            data is Map &&
+            data['received'] is num) {
+          return (data['received'] as num).toInt();
+        }
+        if (error.response != null || attempt >= _chunkRetries) rethrow;
+      }
+    }
+  }
+
+  Future<void> _cancel(String? uploadId) async {
+    if (uploadId == null) return;
+    try {
+      await _dio.delete<void>('/board/uploads/$uploadId');
+    } on DioException {
+      // 정리하지 못한 조각은 서버가 하루 뒤 지운다.
+    }
+  }
+
+  Future<String> downloadLink(String attachmentId) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
-        '/board/posts/$postId/attachments',
-        data: FormData.fromMap({
-          'name': file.name,
-          'mimeType': file.mimeType,
-          'file': MultipartFile.fromBytes(
-            file.bytes,
-            filename: file.name,
-            contentType: _mediaType(file.mimeType),
-          ),
-        }),
-        options: Options(receiveTimeout: _transferTimeout),
+        '/board/attachments/$attachmentId/download-link',
       );
-      return BoardAttachmentInfo.fromJson(response.data ?? const {});
+      final path = response.data?['url']?.toString();
+      if (path == null || path.isEmpty) {
+        throw const ApiException('다운로드 주소를 받지 못했습니다.');
+      }
+      return '${_dio.options.baseUrl}$path';
     } on DioException catch (error) {
       throw ApiException.fromDio(error);
     }

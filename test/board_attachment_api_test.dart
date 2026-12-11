@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:the_we_system/core/network/api_exception.dart';
 import 'package:the_we_system/features/approval/data/datasources/board_attachment_api.dart';
@@ -22,9 +23,9 @@ void main() {
     return dio;
   }
 
-  test('제한은 파일 10개, 각 100MB다', () {
+  test('제한은 파일 10개, 각 1GB다', () {
     expect(boardAttachmentMaxCount, 10);
-    expect(boardAttachmentMaxBytes, 100 * 1024 * 1024);
+    expect(boardAttachmentMaxBytes, 1024 * 1024 * 1024);
   });
 
   test('목록의 첨부는 파일 내용 없이 id·이름·크기만 읽고 id 없는 항목은 버린다', () {
@@ -40,44 +41,174 @@ void main() {
     expect(items.single.size, 9);
   });
 
-  test('업로드는 파일을 multipart로 한 개씩 보내고 긴 대기 시간을 쓴다', () async {
+  BoardPendingFile pending(List<int> bytes, {String name = '도면.zip'}) =>
+      BoardPendingFile(
+        name: name,
+        mimeType: 'application/zip',
+        size: bytes.length,
+        file: XFile.fromData(Uint8List.fromList(bytes), name: name),
+      );
+
+  // 업로드 세션을 흉내 내는 가짜 서버. 받은 바이트를 순서대로 모은다.
+  Dio fakeUploadServer({
+    required List<int> received,
+    int chunkSize = 4,
+    bool Function(RequestOptions options)? dropConnection,
+    bool failComplete = false,
+  }) => fakeDio((options, handler) {
+    Response<dynamic> ok(Object data, [int status = 200]) =>
+        Response(requestOptions: options, statusCode: status, data: data);
+    if (options.method == 'POST' && options.path == '/board/posts/12/uploads') {
+      handler.resolve(
+        ok({'uploadId': 'u1', 'received': 0, 'chunkSize': chunkSize}, 201),
+      );
+    } else if (options.method == 'PUT' && options.path == '/board/uploads/u1') {
+      if (dropConnection?.call(options) ?? false) {
+        handler.reject(
+          DioException(
+            requestOptions: options,
+            type: DioExceptionType.connectionError,
+          ),
+        );
+        return;
+      }
+      final offset = options.queryParameters['offset'] as int;
+      final bytes = options.data as Uint8List;
+      if (offset == received.length) received.addAll(bytes);
+      handler.resolve(ok({'received': received.length}));
+    } else if (options.path == '/board/uploads/u1/complete') {
+      if (failComplete) {
+        handler.reject(
+          DioException(
+            requestOptions: options,
+            response: Response(
+              requestOptions: options,
+              statusCode: 400,
+              data: {
+                'error': {
+                  'code': 'invalid',
+                  'message': '첨부파일은 10개까지 등록할 수 있습니다.',
+                },
+              },
+            ),
+          ),
+        );
+        return;
+      }
+      handler.resolve(
+        ok({
+          'id': '3',
+          'name': '도면.zip',
+          'mimeType': 'application/zip',
+          'size': received.length,
+        }, 201),
+      );
+    } else if (options.method == 'DELETE' &&
+        options.path == '/board/uploads/u1') {
+      handler.resolve(ok({}, 204));
+    } else {
+      handler.reject(DioException(requestOptions: options));
+    }
+  });
+
+  test('업로드는 파일을 조각으로 나눠 순서대로 보내고 진행률을 알린다', () async {
+    final received = <int>[];
+    final progress = <int>[];
+    final dio = fakeUploadServer(received: received);
+
+    final uploaded = await BoardAttachmentApi(dio).upload(
+      '12',
+      pending(List.generate(10, (index) => index)),
+      onProgress: progress.add,
+    );
+
+    expect(received, List.generate(10, (index) => index));
+    expect(progress, [4, 8, 10]);
+    expect(uploaded.id, '3');
+    expect(uploaded.size, 10);
+
+    final start = requests.first;
+    expect(start.data, {
+      'name': '도면.zip',
+      'mimeType': 'application/zip',
+      'size': 10,
+    });
+    final chunks = requests.where((request) => request.method == 'PUT');
+    expect(chunks.map((request) => request.queryParameters['offset']), [
+      0,
+      4,
+      8,
+    ]);
+    expect(chunks.map((request) => request.contentType).toSet(), {
+      'application/octet-stream',
+    });
+    expect(chunks.first.receiveTimeout, const Duration(minutes: 5));
+    expect(requests.last.path, '/board/uploads/u1/complete');
+  });
+
+  test('조각 전송 중 연결이 끊기면 같은 조각을 다시 보낸다', () async {
+    final received = <int>[];
+    var dropped = false;
+    final dio = fakeUploadServer(
+      received: received,
+      dropConnection: (options) {
+        if (!dropped && options.queryParameters['offset'] == 4) {
+          dropped = true;
+          return true;
+        }
+        return false;
+      },
+    );
+
+    await BoardAttachmentApi(
+      dio,
+    ).upload('12', pending(List.generate(10, (index) => index)));
+
+    expect(received, List.generate(10, (index) => index));
+    final offsets = requests
+        .where((request) => request.method == 'PUT')
+        .map((request) => request.queryParameters['offset']);
+    expect(offsets, [0, 4, 4, 8]);
+  });
+
+  test('업로드가 실패하면 업로드 세션을 지우고 서버 메시지를 알린다', () async {
+    final dio = fakeUploadServer(received: <int>[], failComplete: true);
+
+    await expectLater(
+      BoardAttachmentApi(dio).upload('12', pending([1, 2, 3])),
+      throwsA(
+        isA<ApiException>().having(
+          (error) => error.message,
+          'message',
+          '첨부파일은 10개까지 등록할 수 있습니다.',
+        ),
+      ),
+    );
+    expect(requests.last.method, 'DELETE');
+    expect(requests.last.path, '/board/uploads/u1');
+  });
+
+  test('다운로드 주소는 API 주소를 붙인 절대 주소로 돌려준다', () async {
     final dio = fakeDio((options, handler) {
       handler.resolve(
         Response(
           requestOptions: options,
-          statusCode: 201,
           data: {
-            'id': '3',
-            'name': '도면.png',
-            'mimeType': 'image/png',
-            'size': 4,
+            'url': '/board/attachments/3/file?token=abc',
+            'expiresIn': 300,
           },
         ),
       );
-    });
+    })..options.baseUrl = 'https://erp.example.com/api/v1';
 
-    final uploaded = await BoardAttachmentApi(dio).upload(
-      '12',
-      BoardPendingFile(
-        name: '도면.png',
-        mimeType: 'image/png',
-        bytes: Uint8List.fromList([1, 2, 3, 4]),
-      ),
+    final url = await BoardAttachmentApi(dio).downloadLink('3');
+
+    expect(requests.single.method, 'POST');
+    expect(requests.single.path, '/board/attachments/3/download-link');
+    expect(
+      url,
+      'https://erp.example.com/api/v1/board/attachments/3/file?token=abc',
     );
-
-    final request = requests.single;
-    expect(request.method, 'POST');
-    expect(request.path, '/board/posts/12/attachments');
-    expect(request.receiveTimeout, const Duration(minutes: 10));
-    final form = request.data as FormData;
-    expect(form.files.single.key, 'file');
-    expect(form.files.single.value.filename, '도면.png');
-    expect(form.files.single.value.length, 4);
-    expect(Map.fromEntries(form.fields), {
-      'name': '도면.png',
-      'mimeType': 'image/png',
-    });
-    expect(uploaded.id, '3');
   });
 
   test('다운로드는 해당 첨부만 바이트로 받는다', () async {
@@ -93,44 +224,6 @@ void main() {
     expect(requests.single.responseType, ResponseType.bytes);
     expect(requests.single.receiveTimeout, const Duration(minutes: 10));
     expect(bytes, [104, 105]);
-  });
-
-  test('서버 오류는 한국어 메시지를 가진 ApiException으로 바꾼다', () async {
-    final dio = fakeDio((options, handler) {
-      handler.reject(
-        DioException(
-          requestOptions: options,
-          response: Response(
-            requestOptions: options,
-            statusCode: 400,
-            data: {
-              'error': {
-                'code': 'invalid',
-                'message': '첨부파일은 10개까지 등록할 수 있습니다.',
-              },
-            },
-          ),
-        ),
-      );
-    });
-
-    await expectLater(
-      BoardAttachmentApi(dio).upload(
-        '12',
-        BoardPendingFile(
-          name: 'a.txt',
-          mimeType: 'text/plain',
-          bytes: Uint8List.fromList([1]),
-        ),
-      ),
-      throwsA(
-        isA<ApiException>().having(
-          (error) => error.message,
-          'message',
-          '첨부파일은 10개까지 등록할 수 있습니다.',
-        ),
-      ),
-    );
   });
 
   test('삭제는 첨부 id로 요청한다', () async {
