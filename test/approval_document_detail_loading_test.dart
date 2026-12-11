@@ -195,7 +195,7 @@ void main() {
     expect(find.textContaining('견적서.txt'), findsWidgets);
   });
 
-  testWidgets('재기안은 첨부까지 받은 뒤 작성 화면을 채운다', (tester) async {
+  testWidgets('재기안은 원본 제목과 첨부까지 받은 뒤 작성 화면을 채운다', (tester) async {
     final api = _DetailApiService()
       ..detailCompleter = Completer<ApprovalDocument>();
     await _pump(
@@ -217,5 +217,32 @@ void main() {
         .widgetList<EditableText>(find.byType(EditableText))
         .map((field) => field.controller.text);
     expect(contents, contains('견적 비교 내용'));
+    expect(contents, contains('첨부가 있는 문서'));
+    expect(contents, isNot(contains('첨부가 있는 문서 재기안')));
+  });
+
+  testWidgets('기본 기안서 작성 화면에서도 제목을 수정할 수 있다', (tester) async {
+    final api = _DetailApiService();
+    await _pump(
+      tester,
+      api,
+      const ApprovalDraftPage(reuseDocumentId: 'APR-DETAIL'),
+    );
+    await tester.pumpAndSettle();
+
+    final titleField = find.byWidgetPredicate(
+      (widget) =>
+          widget is EditableText && widget.controller.text == '첨부가 있는 문서',
+    );
+    expect(find.text('제    목'), findsOneWidget);
+    expect(titleField, findsOneWidget);
+
+    await tester.enterText(titleField, '견적 비교 재검토');
+    await tester.pump();
+
+    final contents = tester
+        .widgetList<EditableText>(find.byType(EditableText))
+        .map((field) => field.controller.text);
+    expect(contents, contains('견적 비교 재검토'));
   });
 }

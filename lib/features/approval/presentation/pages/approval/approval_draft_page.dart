@@ -426,7 +426,7 @@ class _ApprovalDraftPageState extends ConsumerState<ApprovalDraftPage> {
           .read(approvalDashboardControllerProvider.notifier)
           .buildDraftDocument(templateId);
       return base.copyWith(
-        title: '${sourceDocument.title} 재기안',
+        title: sourceDocument.title,
         content: sourceDocument.content,
         form: template?.name ?? sourceDocument.form,
         documentLayout: sourceDocument.documentLayout,

@@ -109,8 +109,7 @@ class ApprovalEditableDraftSheet extends StatelessWidget {
             },
           ),
           const SizedBox(height: 18),
-          if (document.documentLayout == ApprovalDocumentLayout.payroll)
-            ApprovalDraftInputRow(label: '제    목', controller: titleController),
+          ApprovalDraftInputRow(label: '제    목', controller: titleController),
           if (document.documentLayout == ApprovalDocumentLayout.basic)
             _BasicContentEditor(controller: contentController)
           else
