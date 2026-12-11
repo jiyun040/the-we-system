@@ -5,7 +5,6 @@ import 'package:file_selector/file_selector.dart';
 import 'package:the_we_system/core/network/api_exception.dart';
 
 const boardAttachmentMaxCount = 10;
-const boardAttachmentMaxBytes = 1024 * 1024 * 1024;
 const _transferTimeout = Duration(minutes: 10);
 const _chunkTimeout = Duration(minutes: 5);
 const _chunkRetries = 3;

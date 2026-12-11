@@ -23,9 +23,8 @@ void main() {
     return dio;
   }
 
-  test('제한은 파일 10개, 각 1GB다', () {
+  test('첨부는 게시글당 10개까지다', () {
     expect(boardAttachmentMaxCount, 10);
-    expect(boardAttachmentMaxBytes, 1024 * 1024 * 1024);
   });
 
   test('목록의 첨부는 파일 내용 없이 id·이름·크기만 읽고 id 없는 항목은 버린다', () {

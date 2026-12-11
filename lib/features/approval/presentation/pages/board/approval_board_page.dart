@@ -258,8 +258,8 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
           break;
         }
         final length = await file.length();
-        if (length <= 0 || length > boardAttachmentMaxBytes) {
-          update(() => message = '파일은 각 1GB 이하로 첨부해 주세요.');
+        if (length <= 0) {
+          update(() => message = '빈 파일은 첨부할 수 없습니다.');
           continue;
         }
         pendingFiles.add(
@@ -436,7 +436,7 @@ class _ApprovalBoardPageState extends ConsumerState<ApprovalBoardPage> {
                                   },
                             icon: const Icon(Icons.attach_file),
                             label: const Text(
-                              '자료 첨부 (최대 $boardAttachmentMaxCount개, 각 1GB)',
+                              '자료 첨부 (최대 $boardAttachmentMaxCount개)',
                             ),
                           ),
                           const SizedBox(height: 8),
