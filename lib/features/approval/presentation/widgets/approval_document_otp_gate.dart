@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:the_we_system/common/components/the_we_modal.dart';
 import 'package:the_we_system/common/constants/color.dart';
 import 'package:the_we_system/common/constants/text_style.dart';
+import 'package:the_we_system/core/logging/log_swallowed_error.dart';
 import 'package:the_we_system/core/network/api_exception.dart';
 import 'package:the_we_system/core/router/app_router.dart';
 import 'package:the_we_system/features/approval/presentation/controllers/approval_providers.dart';
@@ -114,7 +115,8 @@ class _DocumentOtpDialogState extends ConsumerState<_DocumentOtpDialog> {
       setState(() => _error = 'OTP 번호가 올바르지 않습니다.');
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
-    } catch (_) {
+    } catch (cause, stackTrace) {
+      logSwallowedError(cause, stackTrace);
       if (mounted) setState(() => _error = 'OTP를 확인하지 못했습니다.');
     } finally {
       if (mounted) setState(() => _verifying = false);

@@ -7,6 +7,7 @@ import 'package:the_we_system/common/components/the_we_snack_bar.dart';
 import 'package:the_we_system/common/components/the_we_modal.dart';
 import 'package:the_we_system/common/constants/color.dart';
 import 'package:the_we_system/common/constants/text_style.dart';
+import 'package:the_we_system/core/logging/log_swallowed_error.dart';
 import 'package:the_we_system/features/approval/presentation/models/approval_local_models.dart';
 import 'package:the_we_system/features/approval/domain/entities/document/approval_attachment.dart';
 import 'package:the_we_system/features/approval/presentation/controllers/approval_providers.dart';
@@ -48,7 +49,7 @@ Future<void> showApprovalNoticeDetailDialog(
               ),
             ),
             Text(
-              _noticeDate(notice.createdAt),
+              formatNoticeDate(notice.createdAt),
               style: TheWeTextStyle.caption.copyWith(
                 color: TheWeColor.black500,
               ),
@@ -103,7 +104,8 @@ Future<void> showApprovalNoticeDetailDialog(
                             bytes: bytes,
                           ),
                         );
-                      } catch (_) {
+                      } catch (cause, stackTrace) {
+                        logSwallowedError(cause, stackTrace);
                         if (context.mounted) {
                           showTheWeSnackBar(
                             context,
@@ -137,7 +139,8 @@ Future<void> showApprovalNoticeDetailDialog(
                           mimeType: MimeType.custom,
                           customMimeType: attachment.mimeType,
                         );
-                      } catch (_) {
+                      } catch (cause, stackTrace) {
+                        logSwallowedError(cause, stackTrace);
                         if (context.mounted) {
                           showTheWeSnackBar(
                             context,
@@ -168,5 +171,6 @@ Future<void> showApprovalNoticeDetailDialog(
   ),
 );
 
-String _noticeDate(String value) =>
+/// 공지 일시 문자열에서 날짜(YYYY-MM-DD)만 표시함
+String formatNoticeDate(String value) =>
     value.length >= 10 ? value.substring(0, 10) : value;

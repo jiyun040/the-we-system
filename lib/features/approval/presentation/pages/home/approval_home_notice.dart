@@ -69,7 +69,7 @@ class ApprovalHomeNoticePanel extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                _noticeDate(notice.createdAt),
+                                formatNoticeDate(notice.createdAt),
                                 style: TheWeTextStyle.caption.copyWith(
                                   color: TheWeColor.black500,
                                 ),
@@ -104,6 +104,3 @@ class ApprovalHomeNoticePanel extends StatelessWidget {
     );
   }
 }
-
-String _noticeDate(String value) =>
-    value.length >= 10 ? value.substring(0, 10) : value;

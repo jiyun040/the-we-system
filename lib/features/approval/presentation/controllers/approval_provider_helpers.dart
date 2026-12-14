@@ -76,26 +76,30 @@ List<EmployeeAccount> approvalChainFor(
   EmployeeAccount drafter,
   List<EmployeeAccount> accounts,
 ) {
-  final representatives = accounts.where((account) =>
-      account.id != drafter.id &&
-      (account.id == 'ceo' || account.position.contains('대표'))).toList();
+  final representatives = accounts
+      .where(
+        (account) =>
+            account.id != drafter.id &&
+            (account.id == 'ceo' || account.position.contains('대표')),
+      )
+      .toList();
   if (representatives.isNotEmpty) return [representatives.first];
 
-  final approvers = accounts.where((account) => account.isAdmin && account.id != drafter.id).toList();
+  final approvers = accounts
+      .where((account) => account.isAdmin && account.id != drafter.id)
+      .toList();
   if (approvers.isNotEmpty) return [approvers.first];
 
   return accounts.where((account) => account.id != drafter.id).take(1).toList();
 }
 
-String approvalToday() {
-  final now = DateTime.now();
-  final month = now.month.toString().padLeft(2, '0');
-  final day = now.day.toString().padLeft(2, '0');
-  return '${now.year}-$month-$day';
-}
+String approvalToday() => _isoDate(DateTime.now());
 
-String approvalDueDate({required int days}) {
-  final date = DateTime.now().add(Duration(days: days));
+String approvalDueDate({required int days}) =>
+    _isoDate(DateTime.now().add(Duration(days: days)));
+
+/// 날짜를 YYYY-MM-DD 형식으로 변환함
+String _isoDate(DateTime date) {
   final month = date.month.toString().padLeft(2, '0');
   final day = date.day.toString().padLeft(2, '0');
   return '${date.year}-$month-$day';

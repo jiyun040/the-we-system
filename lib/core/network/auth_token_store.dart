@@ -14,7 +14,7 @@ class AuthTokenStore {
     try {
       _memoryToken = await _storage.read(key: _key);
     } on MissingPluginException {
-      // Widget tests do not install the platform storage plugin.
+      // 위젯 테스트에는 플랫폼 저장소 플러그인이 없음
     }
     return _memoryToken;
   }
@@ -24,7 +24,7 @@ class AuthTokenStore {
     try {
       await _storage.write(key: _key, value: token);
     } on MissingPluginException {
-      // Keep the in-memory value during tests.
+      // 테스트에서는 메모리 값만 유지함
     }
   }
 
@@ -33,7 +33,7 @@ class AuthTokenStore {
     try {
       await _storage.delete(key: _key);
     } on MissingPluginException {
-      // Nothing else to clear during tests.
+      // 테스트에서는 더 지울 것이 없음
     }
   }
 }

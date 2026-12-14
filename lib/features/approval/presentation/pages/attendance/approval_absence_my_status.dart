@@ -119,7 +119,7 @@ class ApprovalMyAttendanceSection extends StatelessWidget {
                 builder: (context, constraints) {
                   final stacked = constraints.maxWidth < 900;
                   final summary = ApprovalAttendanceSurfaceCard(
-                    color: const Color(0xFFF8FCFE),
+                    color: TheWeColor.summaryTint,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -240,15 +240,9 @@ class ApprovalMyAttendanceSection extends StatelessWidget {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  ApprovalLegendDot(
-                    label: '정상',
-                    color: const Color(0xFF9CA3AF),
-                  ),
+                  ApprovalLegendDot(label: '정상', color: TheWeColor.grayMuted),
                   ApprovalLegendDot(label: '근태이상', color: TheWeColor.pink),
-                  ApprovalLegendDot(
-                    label: '수정',
-                    color: const Color(0xFF8B5CF6),
-                  ),
+                  ApprovalLegendDot(label: '수정', color: TheWeColor.purple),
                   TextButton.icon(
                     onPressed: () =>
                         onOpenRequest(AttendanceRequestKind.workTimeCorrection),

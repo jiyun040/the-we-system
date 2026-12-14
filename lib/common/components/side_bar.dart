@@ -116,7 +116,7 @@ class SideBar extends ConsumerWidget {
 
     return Container(
       width: sideBarWidth,
-      color: const Color(0xFFFCFCFD),
+      color: TheWeColor.navSurface,
       child: SafeArea(
         child: Padding(
           padding: EdgeInsets.all(isPhone ? 10 : (isCompact ? 14 : 20)),

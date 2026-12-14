@@ -8,9 +8,12 @@ import '../../../../../core/network/api_exception.dart';
 import 'approval_absence_cards.dart';
 import '../../../../../core/network/dio_provider.dart';
 import 'package:the_we_system/common/components/the_we_sub_page_scaffold.dart';
+import 'package:the_we_system/core/logging/log_swallowed_error.dart';
 
 part 'approval_monthly_attendance_archive.dart';
 part 'approval_monthly_attendance_report.dart';
+part 'approval_monthly_attendance_archive_pages.dart';
+part 'approval_monthly_attendance_grid.dart';
 
 class ApprovalMonthlyAttendanceSection extends ConsumerStatefulWidget {
   const ApprovalMonthlyAttendanceSection({super.key, required this.accounts});
@@ -79,7 +82,8 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
           ..clear()
           ..addAll(next);
       });
-    } catch (_) {
+    } catch (cause, stackTrace) {
+      logSwallowedError(cause, stackTrace);
       if (mounted) {
         showTheWeSnackBar(
           context,
@@ -100,7 +104,8 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
       );
       codes.addAll(records);
       if (mounted) setState(() {});
-    } catch (_) {
+    } catch (cause, stackTrace) {
+      logSwallowedError(cause, stackTrace);
       if (mounted) {
         showTheWeSnackBar(
           context,
@@ -150,7 +155,8 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
               'code': value,
             },
           );
-    } catch (_) {
+    } catch (cause, stackTrace) {
+      logSwallowedError(cause, stackTrace);
       if (!mounted) return;
       setState(() {
         if (previous == null) {
@@ -209,7 +215,7 @@ class _MonthlyState extends ConsumerState<ApprovalMonthlyAttendanceSection> {
                     key: const ValueKey('monthly-attendance-year'),
                     width: 130,
                     value: year,
-                    // 지난 연도는 '보관하기'로 서버에 보관해 두고 보관 목록에서 확인한다.
+                    // 지난 연도는 '보관하기'로 서버에 보관하고 보관 목록에서 확인
                     items: [DateTime.now().year],
                     labelBuilder: (v) => '$v년',
                     onChanged: (v) {

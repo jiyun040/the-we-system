@@ -1,3 +1,5 @@
+import 'package:the_we_system/core/logging/log_swallowed_error.dart';
+
 import 'dart:convert';
 
 import 'approval_document_sheet_dependencies.dart';
@@ -190,7 +192,6 @@ Future<void> showApprovalAttachmentPreview(
   );
 }
 
-
 class _RotatableImagePreview extends StatefulWidget {
   const _RotatableImagePreview({required this.attachment});
 
@@ -205,25 +206,25 @@ class _RotatableImagePreviewState extends State<_RotatableImagePreview> {
 
   @override
   Widget build(BuildContext context) => Column(
-        children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: IconButton(
-              tooltip: '90도 회전',
-              onPressed: () => setState(() => _turns = (_turns + 1) % 4),
-              icon: const Icon(Icons.rotate_right),
-            ),
+    children: [
+      Align(
+        alignment: Alignment.centerRight,
+        child: IconButton(
+          tooltip: '90도 회전',
+          onPressed: () => setState(() => _turns = (_turns + 1) % 4),
+          icon: const Icon(Icons.rotate_right),
+        ),
+      ),
+      Expanded(
+        child: InteractiveViewer(
+          child: RotatedBox(
+            quarterTurns: _turns,
+            child: Image.memory(widget.attachment.bytes),
           ),
-          Expanded(
-            child: InteractiveViewer(
-              child: RotatedBox(
-                quarterTurns: _turns,
-                child: Image.memory(widget.attachment.bytes),
-              ),
-            ),
-          ),
-        ],
-      );
+        ),
+      ),
+    ],
+  );
 }
 
 class _AttachmentPreviewDialog extends StatefulWidget {
@@ -309,7 +310,8 @@ class _AttachmentPreviewDialogState extends State<_AttachmentPreviewDialog> {
                   ],
                   IconButton(
                     tooltip: '90도 회전',
-                    onPressed: () => setState(() => _rotation = (_rotation + 90) % 360),
+                    onPressed: () =>
+                        setState(() => _rotation = (_rotation + 90) % 360),
                     icon: const Icon(Icons.rotate_right),
                   ),
                   IconButton(
@@ -340,31 +342,31 @@ class _AttachmentPreviewDialogState extends State<_AttachmentPreviewDialog> {
                 child: RotatedBox(
                   quarterTurns: _rotation ~/ 90,
                   child: PdfViewer.data(
-                  widget.attachment.bytes,
-                  sourceName:
-                      '${widget.attachment.name}-${widget.attachment.base64Data.hashCode}',
-                  controller: _controller,
-                  params: PdfViewerParams(
-                    margin: compact ? 8 : 20,
-                    backgroundColor: TheWeColor.background,
-                    pageAnchor: PdfPageAnchor.topCenter,
-                    underflowAnchor: PdfPageAnchor.topCenter,
-                    panAxis: PanAxis.free,
-                    scrollByMouseWheel: .65,
-                    interactionDelegateProvider:
-                        const PdfViewerScrollInteractionDelegateProviderPhysics(
-                          panFriction: 16,
-                        ),
-                    onViewerReady: (document, controller) {
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!mounted || !controller.isReady) return;
-                        controller.goTo(
-                          controller.calcMatrixFitWidthForPage(pageNumber: 1),
-                          duration: Duration.zero,
-                        );
-                      });
-                    },
-                  ),
+                    widget.attachment.bytes,
+                    sourceName:
+                        '${widget.attachment.name}-${widget.attachment.base64Data.hashCode}',
+                    controller: _controller,
+                    params: PdfViewerParams(
+                      margin: compact ? 8 : 20,
+                      backgroundColor: TheWeColor.background,
+                      pageAnchor: PdfPageAnchor.topCenter,
+                      underflowAnchor: PdfPageAnchor.topCenter,
+                      panAxis: PanAxis.free,
+                      scrollByMouseWheel: .65,
+                      interactionDelegateProvider:
+                          const PdfViewerScrollInteractionDelegateProviderPhysics(
+                            panFriction: 16,
+                          ),
+                      onViewerReady: (document, controller) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (!mounted || !controller.isReady) return;
+                          controller.goTo(
+                            controller.calcMatrixFitWidthForPage(pageNumber: 1),
+                            duration: Duration.zero,
+                          );
+                        });
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -403,7 +405,8 @@ Future<void> _downloadAttachment(
       return;
     }
     showTheWeSnackBar(context, message: '${attachment.name} 파일을 저장했습니다.');
-  } catch (_) {
+  } catch (cause, stackTrace) {
+    logSwallowedError(cause, stackTrace);
     if (!context.mounted) {
       return;
     }

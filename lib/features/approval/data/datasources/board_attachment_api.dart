@@ -128,7 +128,7 @@ class BoardAttachmentApi {
         return received.toInt();
       } on DioException catch (error) {
         final data = error.response?.data;
-        // 서버가 받은 위치가 다르면 그 위치부터 이어서 보낸다.
+        // 서버가 받은 위치가 다르면 그 위치부터 이어서 전송
         if (error.response?.statusCode == 409 &&
             data is Map &&
             data['received'] is num) {
@@ -144,7 +144,7 @@ class BoardAttachmentApi {
     try {
       await _dio.delete<void>('/board/uploads/$uploadId');
     } on DioException {
-      // 정리하지 못한 조각은 서버가 하루 뒤 지운다.
+      // 정리하지 못한 조각은 서버가 하루 뒤 삭제함
     }
   }
 

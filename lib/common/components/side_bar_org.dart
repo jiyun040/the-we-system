@@ -104,7 +104,7 @@ class _OrganizationDialog extends ConsumerWidget {
                                           ? TheWeColor.blue100.withValues(
                                               alpha: 0.4,
                                             )
-                                          : const Color(0xFFF8FAFC),
+                                          : TheWeColor.surfaceAlt,
                                       borderRadius: BorderRadius.circular(
                                         TheWeRadius.lg,
                                       ),
@@ -151,7 +151,7 @@ class _OrganizationDialog extends ConsumerWidget {
                             flex: 4,
                             child: Container(
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
+                                color: TheWeColor.surfaceAlt,
                                 borderRadius: BorderRadius.circular(
                                   TheWeRadius.xl,
                                 ),

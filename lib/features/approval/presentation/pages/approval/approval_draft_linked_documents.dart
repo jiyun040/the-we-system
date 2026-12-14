@@ -122,32 +122,11 @@ class ApprovalDraftInfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 520;
-
-    return Container(
-      decoration: BoxDecoration(border: Border.all(color: TheWeColor.black900)),
-      child: Row(
-        children: [
-          Container(
-            width: compact ? 82 : 110,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            color: TheWeColor.black300.withValues(alpha: 0.18),
-            child: Text(
-              label,
-              style: TheWeTextStyle.body.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Text(
-                value,
-                style: TheWeTextStyle.body.copyWith(fontSize: 16),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return _DraftRowFrame(
+      label: label,
+      labelStyle: TheWeTextStyle.body,
+      valuePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Text(value, style: TheWeTextStyle.body.copyWith(fontSize: 16)),
     );
   }
 }
@@ -164,6 +143,40 @@ class ApprovalDraftInputRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return _DraftRowFrame(
+      label: label,
+      labelStyle: TheWeTextStyle.caption,
+      valuePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: CustomTextFormField(
+        controller: controller,
+        style: TheWeTextStyle.body.copyWith(fontSize: 16),
+        decoration: const InputDecoration(
+          fillColor: TheWeColor.white,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+        ),
+      ),
+    );
+  }
+}
+
+/// 테두리가 있는 '라벨 | 값' 행의 공통 틀
+class _DraftRowFrame extends StatelessWidget {
+  const _DraftRowFrame({
+    required this.label,
+    required this.labelStyle,
+    required this.valuePadding,
+    required this.child,
+  });
+
+  final String label;
+  final TextStyle labelStyle;
+  final EdgeInsets valuePadding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 520;
 
     return Container(
@@ -176,25 +189,11 @@ class ApprovalDraftInputRow extends StatelessWidget {
             color: TheWeColor.black300.withValues(alpha: 0.18),
             child: Text(
               label,
-              style: TheWeTextStyle.caption.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+              style: labelStyle.copyWith(fontWeight: FontWeight.w700),
             ),
           ),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: CustomTextFormField(
-                controller: controller,
-                style: TheWeTextStyle.body.copyWith(fontSize: 16),
-                decoration: const InputDecoration(
-                  fillColor: TheWeColor.white,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                ),
-              ),
-            ),
+            child: Padding(padding: valuePadding, child: child),
           ),
         ],
       ),

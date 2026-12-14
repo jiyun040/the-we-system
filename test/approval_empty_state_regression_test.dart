@@ -107,7 +107,7 @@ void main() {
 
     expect(find.textContaining('일정 추가'), findsWidgets);
     final fields = find.byType(TextFormField);
-    expect(fields, findsNWidgets(2));
+    expect(fields, findsOneWidget);
     await tester.enterText(fields.first, '월간 정기 회의');
     final addButton = find.widgetWithText(FilledButton, '추가');
     await tester.ensureVisible(addButton);

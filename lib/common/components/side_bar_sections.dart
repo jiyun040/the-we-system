@@ -24,7 +24,7 @@ class SideBarCategorySection extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: TheWeColor.surfaceAlt,
         borderRadius: BorderRadius.circular(TheWeRadius.xl),
         border: Border.all(color: TheWeColor.black300.withValues(alpha: 0.18)),
       ),
@@ -95,7 +95,7 @@ class SideBarBrand extends ConsumerWidget {
             width: double.infinity,
             padding: TheWeInsets.card,
             decoration: BoxDecoration(
-              color: const Color(0xFFF5F8FC),
+              color: TheWeColor.sideTint,
               borderRadius: BorderRadius.circular(TheWeRadius.xl),
               border: Border.all(
                 color: TheWeColor.blue100.withValues(alpha: 0.45),

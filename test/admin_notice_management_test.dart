@@ -152,7 +152,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('공지 관리'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('2026-10-23 자동 폐기'), findsOneWidget);
+    expect(find.byTooltip('임시저장본 이어 쓰기'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('admin-notice-publish-draft-1')),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey('admin-notice-delete-draft-1')),
       findsOneWidget,

@@ -1,3 +1,4 @@
+import 'package:the_we_system/core/logging/log_swallowed_error.dart';
 import 'package:the_we_system/core/network/api_exception.dart';
 import 'package:the_we_system/features/approval/presentation/controllers/admin_mode_restore_intent.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -68,8 +69,9 @@ extension ApprovalDashboardAuthActions on ApprovalDashboardController {
       try {
         final token = await FirebaseMessaging.instance.getToken();
         if (token != null) await api.unregisterDeviceToken(token);
-      } catch (_) {
-        // Logout must remain available when push services are offline.
+      } catch (cause, stackTrace) {
+        logSwallowedError(cause, stackTrace);
+        // 푸시 서버에 연결할 수 없어도 로그아웃은 가능해야 함
       }
     }
     await api.logout();

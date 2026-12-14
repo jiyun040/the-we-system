@@ -249,13 +249,13 @@ class _CompanyAttendanceSectionState
                         title: '조퇴',
                         value: '0명',
                         caption: '현재 집계 없음',
-                        accent: const Color(0xFFF97316),
+                        accent: TheWeColor.orange,
                       ),
                       ApprovalStatusMetricCard(
                         title: '휴게시간 부족',
                         value: '0명',
                         caption: '정상 기준 충족',
-                        accent: const Color(0xFFF97316),
+                        accent: TheWeColor.orange,
                       ),
                       ApprovalStatusMetricCard(
                         title: '종일근무상태',
@@ -268,13 +268,13 @@ class _CompanyAttendanceSectionState
                         title: '휴가 중 출근',
                         value: '0명',
                         caption: '이상 케이스',
-                        accent: const Color(0xFFF97316),
+                        accent: TheWeColor.orange,
                       ),
                       ApprovalStatusMetricCard(
                         title: '퇴근 누락',
                         value: '$missingClockOutCount명',
                         caption: '퇴근 미체크',
-                        accent: const Color(0xFFF97316),
+                        accent: TheWeColor.orange,
                       ),
                       ApprovalStatusMetricCard(
                         title: '미승인 초과근무',

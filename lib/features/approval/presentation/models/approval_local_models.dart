@@ -92,7 +92,7 @@ class EmployeeAccount {
   final double? annualLeaveDays;
   final double? monthlyLeaveDays;
 
-  /// 관리자가 직접 입력한 연차·월차가 적용되는 연도. null이면 자동 계산
+  /// 관리자가 직접 입력한 연차·월차의 적용 연도, null이면 자동 계산
   final int? annualLeaveYear;
   final int? monthlyLeaveYear;
   final double leaveBalanceAdjustment;

@@ -186,7 +186,7 @@ class ApprovalMobileLeaveRequestCard extends StatelessWidget {
             ),
           ],
         ),
-        const Divider(height: 18, color: Color(0xFFE1E4E8)),
+        const Divider(height: 18, color: TheWeColor.divider),
         LeaveInfoRow(label: '휴가 종류', value: request.type),
         const SizedBox(height: 9),
         LeaveInfoRow(
@@ -274,7 +274,11 @@ BoxDecoration approvalLeaveSurfaceDecoration() => BoxDecoration(
   borderRadius: BorderRadius.circular(18),
   border: Border.all(color: TheWeColor.black300.withValues(alpha: .25)),
   boxShadow: const [
-    BoxShadow(color: Color(0x0A000000), blurRadius: 16, offset: Offset(0, 8)),
+    BoxShadow(
+      color: TheWeColor.shadowSoft,
+      blurRadius: 16,
+      offset: Offset(0, 8),
+    ),
   ],
 );
 

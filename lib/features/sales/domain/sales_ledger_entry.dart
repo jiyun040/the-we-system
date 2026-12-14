@@ -35,13 +35,14 @@ class SalesLedgerEntry {
   final DateTime? contractStartDate;
   final DateTime? contractEndDate;
 
-  /// First date on which the PDAM work record exists for this site/equipment.
+  /// 해당 현장·장비의 PDAM 작업 기록이 처음 생긴 날짜
   final DateTime? recordDate;
   DateTime? get effectiveStartDate {
     if (recordDate == null) return startDate;
     if (startDate == null || recordDate!.isAfter(startDate!)) return recordDate;
     return startDate;
   }
+
   final String category;
   final DateTime? billingDate;
   final DateTime? invoiceDate;
@@ -105,7 +106,7 @@ class SalesLedgerEntry {
       ),
       category: (() {
         final value = json['category']?.toString() ?? '';
-        // 종료 상태로 바뀌어도 기존에 저장된 분류(본사/가맹)를 유지한다.
+        // 종료 상태로 바뀌어도 저장된 분류(본사/가맹) 유지
         return value;
       })(),
       billingDate: nullableDate(json['billingDate']),

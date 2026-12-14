@@ -3,7 +3,8 @@ import 'sales_ledger_entry.dart';
 const statementBankNote = '*입금 계좌번호 : 기업은행 447-069557-04-028 우리기술주식회사';
 const _negotiationNote = '※ 현장 여건으로 네고된 사항입니다.';
 const statementShortRentalNote = '※ 1개월 미만 현장 1일 임대로 16만원+출장교육비 1일 25만원 입니다.';
-const statementShortMonthNote = '※ 당 현장은 1개월 미만 현장으로 1개월 임대료 초과되어 1개월분으로 계산하였습니다.';
+const statementShortMonthNote =
+    '※ 당 현장은 1개월 미만 현장으로 1개월 임대료 초과되어 1개월분으로 계산하였습니다.';
 const _defaultStatementSupplyAmount = 3000000;
 const _dailyRentalAmount = 160000;
 const _travelDailyAmount = 250000;
@@ -63,7 +64,7 @@ class StatementRow {
   int get vat => (amount * .1).round();
 }
 
-/// 현장 항목마다 PDAM 공급, 출장비(1개월 미만 일대), 네고 행을 순서대로 만든다.
+/// 현장 항목마다 PDAM 공급, 출장비(1개월 미만 일대), 네고 행 순서로 생성
 List<StatementRow> statementRows(
   Iterable<SalesLedgerEntry> items, {
   String billingType = '일대',
@@ -93,6 +94,17 @@ int? statementUsageDays(SalesLedgerEntry item) {
       1;
 }
 
+/// 달력 기준 한 달을 모두 사용한 경우 (2월 28일, 31일인 달 포함)
+bool _coversFullMonth(SalesLedgerEntry item) {
+  final start = item.effectiveStartDate;
+  final end = item.endDate;
+  if (start == null || end == null) return false;
+  return start.day == 1 &&
+      start.year == end.year &&
+      start.month == end.month &&
+      end.day == DateTime(end.year, end.month + 1, 0).day;
+}
+
 String statementItemNote(
   SalesLedgerEntry item, {
   Set<String> options = const {},
@@ -102,7 +114,7 @@ String statementItemNote(
   if (options.contains('note') && item.note.trim().isNotEmpty) {
     parts.add(item.note.trim());
   }
-  if (options.contains('days') && days != null && days != 30) {
+  if (days != null && days != 30 && !_coversFullMonth(item)) {
     parts.add('$days일');
   }
   return parts.join(' / ');

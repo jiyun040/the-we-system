@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:the_we_system/core/logging/log_swallowed_error.dart';
 import 'package:the_we_system/core/network/dio_provider.dart';
 import 'package:the_we_system/core/notifications/browser_notification.dart';
 import 'package:the_we_system/core/router/app_router.dart';
@@ -127,7 +128,7 @@ class _PushRegistrationState extends ConsumerState<PushRegistration> {
           data: {'token': token},
         );
       } on DioException {
-        // 이전에 등록된 토큰이 없으면 삭제가 실패할 수 있으므로 무시하고 재등록한다.
+        // 이전 토큰이 없으면 삭제가 실패할 수 있어 무시하고 재등록함
       }
       await dio.post<void>(
         '/notifications/devices',
@@ -167,8 +168,9 @@ class _PushRegistrationState extends ConsumerState<PushRegistration> {
       registeredUserId = userId;
       registrationRetry?.cancel();
       registrationRetry = null;
-    } catch (_) {
-      // The app remains usable if notification services are unavailable.
+    } catch (cause, stackTrace) {
+      logSwallowedError(cause, stackTrace);
+      // 알림 서비스를 쓸 수 없어도 앱은 계속 사용 가능해야 함
     } finally {
       registering = false;
       if (mounted && registeredUserId != userId) {

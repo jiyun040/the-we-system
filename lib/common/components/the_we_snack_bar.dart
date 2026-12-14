@@ -33,7 +33,7 @@ void showTheWeSnackBar(
         width: math.min(availableWidth, 680),
         behavior: SnackBarBehavior.floating,
         elevation: 10,
-        backgroundColor: const Color(0xFF4D5357),
+        backgroundColor: TheWeColor.snackBar,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         duration: type == TheWeSnackBarType.error
             ? const Duration(seconds: 6)

@@ -88,7 +88,7 @@ void main() {
     expect(find.text('회원가입'), findsOneWidget);
   });
 
-  testWidgets('로그인 입력 필드는 브라우저 계정 자동완성을 지원한다', (tester) async {
+  testWidgets('로그인 입력 필드는 아이디 자동완성을 지원하고 비밀번호는 한글 전환을 막지 않는다', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -104,7 +104,9 @@ void main() {
     final fields = tester.widgetList<EditableText>(find.byType(EditableText));
     expect(find.byType(AutofillGroup), findsOneWidget);
     expect(fields.first.autofillHints, const [AutofillHints.username]);
-    expect(fields.last.autofillHints, const [AutofillHints.password]);
+    // iOS가 ASCII 키보드로 고정하지 않도록 비밀번호 힌트는 비움
+    expect(fields.last.autofillHints ?? const <String>[], isEmpty);
+    expect(fields.last.obscureText, isTrue);
   });
 
   testWidgets('로그인 입력 글자를 읽기 쉽게 표시하고 Enter 동작을 제공한다', (tester) async {

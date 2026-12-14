@@ -292,7 +292,10 @@ void main() {
             body: Center(
               child: SizedBox(
                 width: 700,
-                child: AdminOrganizationManagement(state: state),
+                // 실제 관리자 화면과 같이 세로 스크롤 안에 배치
+                child: SingleChildScrollView(
+                  child: AdminOrganizationManagement(state: state),
+                ),
               ),
             ),
           ),

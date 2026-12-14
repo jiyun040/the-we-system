@@ -17,7 +17,8 @@ void main() {
     selection.selectStartDate(DateTime(2026, 9, 6));
     expect(selection.startDate, DateTime(2026, 9, 6));
     expect(selection.endDate, DateTime(2026, 9, 8));
-    expect(selection.days, 3);
+    // 2026-09-06은 일요일이라 7일과 8일만 계산
+    expect(selection.days, 2);
   });
 
   test('반차는 시작일과 종료일이 같고 0.5일로 계산된다', () {

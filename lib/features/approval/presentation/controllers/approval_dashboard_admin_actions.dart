@@ -10,6 +10,7 @@ import 'package:the_we_system/features/approval/presentation/controllers/approva
 
 part 'approval_dashboard_employee_actions.dart';
 part 'approval_dashboard_leave_actions.dart';
+part 'approval_dashboard_department_actions.dart';
 
 extension ApprovalDashboardAdminActions on ApprovalDashboardController {
   void syncRemote(Future<void> Function() operation) {
@@ -87,6 +88,7 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
     required String content,
     required bool isPinned,
     required bool isDraft,
+    bool isPublished = true,
     required List<PortalNoticeAttachment> attachments,
   }) async {
     final current = currentDashboardState;
@@ -108,6 +110,7 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
               content: normalizedContent,
               isPinned: isPinned,
               isDraft: isDraft,
+              isPublished: isPublished,
               attachments: attachments,
             )
           : await api.updateNotice(
@@ -116,6 +119,7 @@ extension ApprovalDashboardAdminActions on ApprovalDashboardController {
               content: normalizedContent,
               isPinned: isPinned,
               isDraft: isDraft,
+              isPublished: isPublished,
               attachments: attachments,
             );
       setApprovalDashboardState(this, (value) {

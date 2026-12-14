@@ -19,10 +19,10 @@ class ApprovalCalendarNavButton extends StatelessWidget {
         width: 34,
         height: 34,
         decoration: BoxDecoration(
-          color: const Color(0xFFF6FAF7),
+          color: TheWeColor.greenSurface,
           borderRadius: BorderRadius.circular(999),
         ),
-        child: Icon(icon, size: 18, color: const Color(0xFF3FAE6A)),
+        child: Icon(icon, size: 18, color: TheWeColor.greenIcon),
       ),
     );
   }
@@ -84,7 +84,7 @@ class ApprovalCalendarEvent {
   Color get color {
     return switch (colorKey) {
       'blue' => TheWeColor.blue300,
-      'orange' => const Color(0xFFF59E0B),
+      'orange' => TheWeColor.amber,
       'pink' => TheWeColor.pink,
       _ => TheWeColor.blue300,
     };

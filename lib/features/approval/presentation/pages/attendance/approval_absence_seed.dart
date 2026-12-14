@@ -30,11 +30,12 @@ List<ApprovalCompanyAttendanceRowData> buildApprovalCompanyRows(
   }).toList();
 }
 
-String formatApprovalTime(DateTime time) {
-  final hour = time.hour.toString().padLeft(2, '0');
-  final minute = time.minute.toString().padLeft(2, '0');
-  return '$hour:$minute';
-}
+String formatApprovalTime(DateTime time) =>
+    formatApprovalClock(time.hour, time.minute);
+
+/// 시·분을 HH:mm 형식으로 표시함
+String formatApprovalClock(int hour, int minute) =>
+    '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
 
 String formatApprovalDate(DateTime time) {
   final month = time.month.toString().padLeft(2, '0');

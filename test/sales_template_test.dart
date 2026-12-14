@@ -144,7 +144,11 @@ void main() {
       );
       final bytes = buildStatementTemplate(
         source,
-        SalesStatement(projectName: '테스트 현장', items: [short]),
+        SalesStatement(
+          projectName: '테스트 현장',
+          items: [short],
+          noteOptions: const {'shortRental', 'shortMonth', 'negotiation'},
+        ),
         DateTime(2026, 10, 13),
       );
       File('/tmp/short-statement.xlsx').writeAsBytesSync(bytes);
@@ -251,13 +255,13 @@ void main() {
       return fonts[id].findAllElements('color').single.getAttribute('rgb')!;
     }
 
-    expect(fill('C2'), 'FFCADFF7');
+    expect(fill('C2'), 'FFDEF0E4');
     expect(fill('B2'), 'FFFFFFFF');
     expect(fill('N2'), 'FFFFFFFF');
     expect(fill('B4'), 'FFF4B544');
     expect(fill('N4'), 'FFF4B544');
     expect(fill('D2'), 'FFFFFFFF');
-    expect(fill('C3'), 'FFCADFF7');
+    expect(fill('C3'), 'FFDEF0E4');
     expect(fill('D3'), 'FFFFFFFF');
     expect(fill('D4'), 'FFDEF0E4');
     expect(fill('G2'), 'FFFFFFFF');

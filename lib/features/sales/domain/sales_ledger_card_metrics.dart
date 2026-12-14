@@ -40,7 +40,7 @@ class SalesLedgerCardMetrics {
           ? DateTime(end.year, end.month, end.day)
           : monthEnd;
       if (!activeStart.isAfter(activeEnd)) {
-        // 3,000,000원 ÷ 30일 = 호기당 하루 100,000원.
+        // 3,000,000원 ÷ 30일 = 호기당 하루 100,000원
         estimatedUnbilledAmount +=
             (activeEnd.difference(activeStart).inDays + 1) * 100000;
       }

@@ -73,53 +73,23 @@ class ApprovalCompanyAttendanceTable extends StatelessWidget {
             width: width,
             child: Column(
               children: [
-                Container(
-                  height: 48,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF5F7FA),
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(12),
+                ApprovalAttendanceHeaderRow(
+                  children: const [
+                    ApprovalAttendanceTableCell('사번', flex: 2, header: true),
+                    ApprovalAttendanceTableCell('사원명', flex: 2, header: true),
+                    ApprovalAttendanceTableCell('부서명', flex: 2, header: true),
+                    ApprovalAttendanceTableCell('근무그룹형', flex: 2, header: true),
+                    ApprovalAttendanceTableCell('출근시간', flex: 2, header: true),
+                    ApprovalAttendanceTableCell('퇴근시간', flex: 2, header: true),
+                    ApprovalAttendanceTableCell(
+                      '총 근로시간',
+                      flex: 2,
+                      header: true,
                     ),
-                  ),
-                  child: Row(
-                    children: const [
-                      ApprovalAttendanceTableCell('사번', flex: 2, header: true),
-                      ApprovalAttendanceTableCell('사원명', flex: 2, header: true),
-                      ApprovalAttendanceTableCell('부서명', flex: 2, header: true),
-                      ApprovalAttendanceTableCell(
-                        '근무그룹형',
-                        flex: 2,
-                        header: true,
-                      ),
-                      ApprovalAttendanceTableCell(
-                        '출근시간',
-                        flex: 2,
-                        header: true,
-                      ),
-                      ApprovalAttendanceTableCell(
-                        '퇴근시간',
-                        flex: 2,
-                        header: true,
-                      ),
-                      ApprovalAttendanceTableCell(
-                        '총 근로시간',
-                        flex: 2,
-                        header: true,
-                      ),
-                      ApprovalAttendanceTableCell('휴가', flex: 2, header: true),
-                      ApprovalAttendanceTableCell(
-                        '휴일대체',
-                        flex: 2,
-                        header: true,
-                      ),
-                      ApprovalAttendanceTableCell(
-                        '근태이상',
-                        flex: 2,
-                        header: true,
-                      ),
-                    ],
-                  ),
+                    ApprovalAttendanceTableCell('휴가', flex: 2, header: true),
+                    ApprovalAttendanceTableCell('휴일대체', flex: 2, header: true),
+                    ApprovalAttendanceTableCell('근태이상', flex: 2, header: true),
+                  ],
                 ),
                 if (rows.isEmpty)
                   Container(
@@ -137,13 +107,7 @@ class ApprovalCompanyAttendanceTable extends StatelessWidget {
                   (row) => Container(
                     height: 52,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        top: BorderSide(
-                          color: TheWeColor.black300.withValues(alpha: 0.18),
-                        ),
-                      ),
-                    ),
+                    decoration: BoxDecoration(border: approvalTableRowDivider),
                     child: Row(
                       children: [
                         ApprovalAttendanceTableCell(row.account.id, flex: 2),
@@ -267,7 +231,7 @@ class ApprovalDelegationItem extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: TheWeColor.surfaceAlt,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(

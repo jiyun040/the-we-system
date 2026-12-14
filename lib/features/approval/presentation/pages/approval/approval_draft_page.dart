@@ -12,6 +12,7 @@ import 'package:the_we_system/common/components/the_we_dropdown.dart';
 import 'package:the_we_system/common/components/the_we_snack_bar.dart';
 import 'package:the_we_system/common/constants/color.dart';
 import 'package:the_we_system/common/constants/text_style.dart';
+import 'package:the_we_system/core/logging/log_swallowed_error.dart';
 import 'package:the_we_system/core/router/app_router.dart';
 import 'package:the_we_system/features/approval/domain/entities/document/approval_attachment.dart';
 import 'package:the_we_system/features/approval/domain/entities/document/approval_document.dart';
@@ -26,6 +27,9 @@ import 'package:the_we_system/features/approval/presentation/widgets/approval_in
 import 'approval_draft_linked_documents.dart';
 import 'approval_draft_sheet.dart';
 import 'approval_draft_toolbar.dart';
+
+part 'approval_draft_attachments.dart';
+part 'approval_draft_actions.dart';
 
 class ApprovalDraftPage extends ConsumerStatefulWidget {
   const ApprovalDraftPage({
@@ -58,6 +62,9 @@ class _ApprovalDraftPageState extends ConsumerState<ApprovalDraftPage> {
   bool _dirty = false;
   bool _requesting = false;
   Future<void>? _autosaveInFlight;
+
+  /// 분리한 확장에서 화면 상태를 바꿀 때 사용함
+  void _update(VoidCallback change) => setState(change);
 
   @override
   void initState() {
@@ -275,7 +282,10 @@ class _ApprovalDraftPageState extends ConsumerState<ApprovalDraftPage> {
                               selectedFormId: currentFormId,
                               onFormSelected: selectForm,
                               initialWidth: 320,
-                              maxWidth: math.min(480, constraints.maxWidth - 440),
+                              maxWidth: math.min(
+                                480,
+                                constraints.maxWidth - 440,
+                              ),
                             );
                       final sheet = SingleChildScrollView(
                         padding: EdgeInsets.all(isNarrow ? 16 : 28),
@@ -405,329 +415,6 @@ class _ApprovalDraftPageState extends ConsumerState<ApprovalDraftPage> {
         ),
       ),
     );
-  }
-
-  ApprovalDocument _initialDocument(
-    ApprovalDashboardState state,
-    ApprovalDocument? sourceDocument,
-  ) {
-    if (sourceDocument != null && sourceDocument.status == '작성중') {
-      selectedFormId ??= _findTemplateIdByName(state, sourceDocument.form);
-      return sourceDocument;
-    }
-
-    if (sourceDocument != null) {
-      final templateId = _findTemplateIdByName(state, sourceDocument.form);
-      selectedFormId ??= templateId;
-      final template = state.formTemplates
-          .where((item) => item.id == templateId)
-          .firstOrNull;
-      final base = ref
-          .read(approvalDashboardControllerProvider.notifier)
-          .buildDraftDocument(templateId);
-      return base.copyWith(
-        title: sourceDocument.title,
-        content: sourceDocument.content,
-        form: template?.name ?? sourceDocument.form,
-        documentLayout: sourceDocument.documentLayout,
-        formFields: sourceDocument.formFields,
-        lineItems: sourceDocument.lineItems,
-        linkedDocuments: sourceDocument.linkedDocuments,
-        attachments: sourceDocument.attachments,
-      );
-    }
-
-    final availableTemplates = state.activeFormTemplates;
-    final preferredId = selectedFormId ?? widget.selectedFormId;
-    final formId = availableTemplates.any((form) => form.id == preferredId)
-        ? preferredId!
-        : availableTemplates.first.id;
-    selectedFormId ??= formId;
-    return ref
-        .read(approvalDashboardControllerProvider.notifier)
-        .buildDraftDocument(formId);
-  }
-
-  String _findTemplateIdByName(ApprovalDashboardState state, String formName) {
-    return state.activeFormTemplates
-            .where((item) => item.name == formName)
-            .firstOrNull
-            ?.id ??
-        state.activeFormTemplates.first.id;
-  }
-
-  String? _approvalLineIdForDocument(
-    ApprovalFormTemplate? template,
-    ApprovalDocument document,
-    List<EmployeeAccount> accounts,
-  ) {
-    if (template == null || template.approvalLines.isEmpty) return null;
-    final documentNames = document.steps
-        .skip(1)
-        .map((step) => step.name)
-        .toList();
-    for (final line in template.approvalLines) {
-      final lineNames = line.userIds
-          .map(
-            (id) =>
-                accounts.where((account) => account.id == id).firstOrNull?.name,
-          )
-          .whereType<String>()
-          .toList();
-      if (lineNames.length == documentNames.length &&
-          List.generate(
-            lineNames.length,
-            (index) => lineNames[index] == documentNames[index],
-          ).every((matches) => matches)) {
-        return line.id;
-      }
-    }
-    return template.approvalLines.first.id;
-  }
-
-  Future<void> _requestApproval(ApprovalDocument document) async {
-    if (document.documentLayout == ApprovalDocumentLayout.hospitality &&
-        DateTime.tryParse(formFields['draftedAt']?.trim() ?? '') == null) {
-      showTheWeSnackBar(
-        context,
-        message: '기안일을 YYYY-MM-DD 형식으로 입력해 주세요.',
-        type: TheWeSnackBarType.error,
-      );
-      return;
-    }
-    final urgent = await showRequestApprovalDialog(context, document: document);
-    if (urgent == null) {
-      return;
-    }
-    if (!mounted) return;
-
-    final formId = selectedFormId;
-    if (formId == null) {
-      showTheWeSnackBar(
-        context,
-        message: '결재 양식을 먼저 선택해 주세요.',
-        type: TheWeSnackBarType.error,
-      );
-      return;
-    }
-
-    if (_requesting) return;
-    setState(() => _requesting = true);
-    final pendingAutosave = _autosaveInFlight;
-    if (pendingAutosave != null) await pendingAutosave;
-    if (!mounted) return;
-
-    final id = await ref
-        .read(approvalDashboardControllerProvider.notifier)
-        .requestApproval(
-          documentId: editingDocumentId,
-          approvalLineId: selectedApprovalLineId,
-          draft: ApprovalRequestDraft(
-            formId: formId,
-            title: titleController.text.trim(),
-            content: contentController.text.trim(),
-            urgent: urgent,
-            linkedDocuments: linkedDocuments,
-            attachments: attachments,
-            departmentVisible: departmentVisible,
-            documentLayout: document.documentLayout,
-            formFields: formFields,
-            lineItems: lineItems,
-          ),
-        );
-    if (!mounted) return;
-    if (id == null) {
-      setState(() => _requesting = false);
-      return;
-    }
-    _autosaveTimer?.cancel();
-    _autosaveTimer = null;
-    _dirty = false;
-    context.goNamed(AppRouteName.detail, pathParameters: {'id': id});
-  }
-
-  String _draftToday() => DateTime.now().toIso8601String().substring(0, 10);
-
-  Future<void> _saveDraft() async {
-    final formId = selectedFormId;
-    if (formId == null) {
-      showTheWeSnackBar(
-        context,
-        message: '결재 양식을 먼저 선택해 주세요.',
-        type: TheWeSnackBarType.error,
-      );
-      return;
-    }
-
-    final id = await ref
-        .read(approvalDashboardControllerProvider.notifier)
-        .saveDraft(
-          formId: formId,
-          documentId: editingDocumentId,
-          title: titleController.text.trim(),
-          content: contentController.text.trim(),
-          linkedDocuments: linkedDocuments,
-          attachments: attachments,
-          departmentVisible: departmentVisible,
-          formFields: formFields,
-          lineItems: lineItems,
-          approvalLineId: selectedApprovalLineId,
-        );
-    if (id == null || !mounted) {
-      return;
-    }
-
-    setState(() {
-      editingDocumentId = id;
-    });
-    showTheWeSnackBar(context, message: '임시 저장되었습니다.');
-  }
-
-  void _showPreview(BuildContext context, ApprovalDocument document) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => Dialog(
-        backgroundColor: TheWeColor.white,
-        surfaceTintColor: TheWeColor.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: 1080,
-            maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-          ),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 18, 18, 12),
-                child: Row(
-                  children: [
-                    Text('기안 미리보기', style: TheWeTextStyle.title),
-                    const Spacer(),
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close),
-                    ),
-                  ],
-                ),
-              ),
-              Divider(height: 1, color: TheWeColor.black300),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: ApprovalDocumentSheet(document: document),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _addAttachmentFile() async {
-    final file = await openFile();
-    if (file == null) {
-      return;
-    }
-
-    await _addAttachmentFiles([file]);
-  }
-
-  Future<void> _addAttachmentFiles(List<XFile> files) async {
-    final accepted = <ApprovalAttachment>[];
-    var oversizedCount = 0;
-    var emptyCount = 0;
-    var unreadableCount = 0;
-
-    for (final file in files) {
-      Uint8List bytes;
-      try {
-        bytes = await _readAttachmentBytes(file);
-      } catch (_) {
-        unreadableCount++;
-        continue;
-      }
-      if (bytes.isEmpty) {
-        emptyCount++;
-        continue;
-      }
-      if (bytes.lengthInBytes > 10 * 1024 * 1024) {
-        oversizedCount++;
-        continue;
-      }
-
-      accepted.add(
-        ApprovalAttachment.fromBytes(
-          name: file.name,
-          mimeType: file.mimeType ?? 'application/octet-stream',
-          bytes: bytes,
-        ),
-      );
-    }
-
-    if (!mounted) return;
-
-    if (accepted.isNotEmpty) {
-      final acceptedNames = accepted.map((item) => item.name).toSet();
-      setState(() {
-        attachments = [
-          for (final current in attachments)
-            if (!acceptedNames.contains(current.name)) current,
-          ...accepted,
-        ];
-      });
-    }
-
-    if (oversizedCount > 0 || emptyCount > 0 || unreadableCount > 0) {
-      final reasons = [
-        if (oversizedCount > 0) '10MB 초과 파일 $oversizedCount개',
-        if (emptyCount > 0) '빈 파일 $emptyCount개',
-        if (unreadableCount > 0) '읽을 수 없는 파일 $unreadableCount개',
-      ].join(', ');
-      showTheWeSnackBar(
-        context,
-        message: '$reasons는 첨부하지 않았습니다.',
-        type: TheWeSnackBarType.error,
-      );
-    }
-  }
-
-  Future<Uint8List> _readAttachmentBytes(XFile file) async {
-    final bookmark = file is DropItem ? file.extraAppleBookmark : null;
-    var securityAccessStarted = false;
-    try {
-      if (bookmark != null && bookmark.isNotEmpty) {
-        securityAccessStarted = await DesktopDrop.instance
-            .startAccessingSecurityScopedResource(bookmark: bookmark);
-      }
-      return await file.readAsBytes();
-    } finally {
-      if (securityAccessStarted && bookmark != null) {
-        await DesktopDrop.instance.stopAccessingSecurityScopedResource(
-          bookmark: bookmark,
-        );
-      }
-    }
-  }
-
-  Future<void> _addLinkedDocument(ApprovalDashboardState appState) async {
-    final selected = await showDialog<String>(
-      context: context,
-      builder: (context) => ApprovalLinkedDocumentDialog(
-        documents: appState.documents
-            .where((document) => document.id != editingDocumentId)
-            .toList(),
-      ),
-    );
-    if (selected == null || selected.isEmpty) {
-      return;
-    }
-
-    setState(() {
-      if (!linkedDocuments.contains(selected)) {
-        linkedDocuments = [...linkedDocuments, selected];
-      }
-    });
   }
 }
 

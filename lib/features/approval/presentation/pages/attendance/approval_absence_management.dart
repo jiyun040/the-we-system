@@ -136,15 +136,7 @@ class _WorkGroupManagementSectionState
                 );
               }
 
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (var index = 0; index < widgets.length; index++) ...[
-                    Expanded(child: widgets[index]),
-                    if (index != widgets.length - 1) const SizedBox(width: 12),
-                  ],
-                ],
-              );
+              return ApprovalEqualRow(children: widgets);
             },
           ),
         ),

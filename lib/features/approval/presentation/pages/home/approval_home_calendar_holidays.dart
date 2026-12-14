@@ -1,4 +1,5 @@
 import 'approval_home_dependencies.dart';
+import 'package:the_we_system/core/logging/log_swallowed_error.dart';
 import 'package:the_we_system/core/network/dio_provider.dart';
 
 typedef CalendarHolidayMonth = ({int year, int month});
@@ -30,7 +31,8 @@ final calendarHolidaysProvider = FutureProvider.autoDispose
         }
         ref.keepAlive();
         return holidays;
-      } catch (_) {
+      } catch (cause, stackTrace) {
+        logSwallowedError(cause, stackTrace);
         return const <DateTime, String>{};
       }
     });

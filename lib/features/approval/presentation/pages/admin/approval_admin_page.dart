@@ -323,7 +323,7 @@ class _AdminNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: width,
-    color: const Color(0xFFFCFCFD),
+    color: TheWeColor.navSurface,
     padding: const EdgeInsets.fromLTRB(18, 24, 18, 18),
     foregroundDecoration: BoxDecoration(
       border: Border(
@@ -344,34 +344,46 @@ class _AdminNavigation extends StatelessWidget {
             style: TheWeTextStyle.caption.copyWith(color: TheWeColor.black500),
           ),
           const SizedBox(height: 30),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: ListTile(
-              key: const ValueKey('admin-home-menu-item'),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+          // 낮은 화면에서는 메뉴만 스크롤하고 하단 버튼은 고정
+          Expanded(
+            child: Material(
+              type: MaterialType.transparency,
+              clipBehavior: Clip.hardEdge,
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: ListTile(
+                        key: const ValueKey('admin-home-menu-item'),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        leading: const Icon(Icons.home_outlined),
+                        title: const Text('홈'),
+                        onTap: () => context.goNamed(AppRouteName.home),
+                      ),
+                    ),
+                    ..._visibleAdminDestinations(state).map((destination) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: ListTile(
+                          selected: selectedDestination == destination,
+                          selectedTileColor: TheWeColor.blueSurface,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          leading: Icon(destination.icon),
+                          title: Text(destination.label),
+                          onTap: () => onSelected(destination),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
               ),
-              leading: const Icon(Icons.home_outlined),
-              title: const Text('홈'),
-              onTap: () => context.goNamed(AppRouteName.home),
             ),
           ),
-          ..._visibleAdminDestinations(state).map((destination) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: ListTile(
-                selected: selectedDestination == destination,
-                selectedTileColor: TheWeColor.blueSurface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                leading: Icon(destination.icon),
-                title: Text(destination.label),
-                onTap: () => onSelected(destination),
-              ),
-            );
-          }),
-          const Spacer(),
           OutlinedButton.icon(
             onPressed: onLeave,
             icon: const Icon(Icons.swap_horiz),

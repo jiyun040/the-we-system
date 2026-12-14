@@ -1,4 +1,5 @@
 import 'approval_absence_dependencies.dart';
+import 'approval_absence_tables.dart';
 import 'approval_absence_cards.dart';
 
 class ApprovalLeavePolicySection extends StatelessWidget {
@@ -54,15 +55,7 @@ class ApprovalLeavePolicySection extends StatelessWidget {
             );
           }
 
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var index = 0; index < widgets.length; index++) ...[
-                Expanded(child: widgets[index]),
-                if (index != widgets.length - 1) const SizedBox(width: 12),
-              ],
-            ],
-          );
+          return ApprovalEqualRow(children: widgets);
         },
       ),
     );
@@ -131,14 +124,7 @@ class _LeavePolicyGroupCardState extends State<_LeavePolicyGroupCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: TheWeColor.blue100.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(widget.data.badge, style: TheWeTextStyle.caption),
-          ),
+          ApprovalAttendanceBadge(widget.data.badge),
           const SizedBox(height: 18),
           Text(widget.data.title, style: TheWeTextStyle.title),
           const SizedBox(height: 14),

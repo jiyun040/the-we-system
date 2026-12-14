@@ -42,10 +42,10 @@ List<SalesLedgerEntry> classifyAndSortLedger(
   return entries;
 }
 
-/// 본사 현장을 먼저, 가맹 현장을 맨 아래에 두고 각 구역 안에서 같은 규칙을 쓴다.
-/// 기존 현장(진행·종료 호기가 있는 현장)은 현장명순으로 먼저 둔다.
-/// 현장 안에서는 기존 호기(진행·종료)가 원래 자리를 지키고, 새 호기(신규)는 그 아래에 호기순으로 붙는다.
-/// 처음 생긴 현장(모든 호기가 신규)만 기존 현장들 아래에 시작일순으로 둔다.
+/// 본사 현장을 먼저, 가맹 현장을 맨 아래에 두고 각 구역 안에서 같은 규칙 적용
+/// 기존 현장(진행·종료 호기가 있는 현장)은 현장명순으로 먼저 배치
+/// 현장 안의 기존 호기(진행·종료)는 원래 자리 유지, 새 호기(신규)는 그 아래에 호기순 추가
+/// 처음 생긴 현장(모든 호기가 신규)만 기존 현장들 아래에 시작일순 배치
 void sortLedgerEntries(List<SalesLedgerEntry> entries) {
   int group(SalesLedgerEntry entry) => entry.category == '가맹' ? 1 : 0;
   String groupSite(SalesLedgerEntry entry) =>

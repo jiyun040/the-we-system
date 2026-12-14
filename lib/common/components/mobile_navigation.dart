@@ -73,8 +73,8 @@ class MobileNavigationDrawer extends ConsumerWidget {
     return Drawer(
       key: const ValueKey('mobile-navigation-drawer'),
       width: math.min(MediaQuery.sizeOf(context).width * .88, 340),
-      backgroundColor: const Color(0xFFFCFCFD),
-      surfaceTintColor: const Color(0xFFFCFCFD),
+      backgroundColor: TheWeColor.navSurface,
+      surfaceTintColor: TheWeColor.navSurface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.horizontal(right: Radius.circular(24)),
       ),

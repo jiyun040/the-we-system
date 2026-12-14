@@ -449,7 +449,11 @@ BoxDecoration adminSurface({Color? color}) => BoxDecoration(
   borderRadius: BorderRadius.circular(16),
   border: Border.all(color: TheWeColor.black300.withValues(alpha: .22)),
   boxShadow: const [
-    BoxShadow(color: Color(0x08000000), blurRadius: 18, offset: Offset(0, 8)),
+    BoxShadow(
+      color: TheWeColor.shadowFaint,
+      blurRadius: 18,
+      offset: Offset(0, 8),
+    ),
   ],
 );
 

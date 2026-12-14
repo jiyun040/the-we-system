@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:the_we_system/core/logging/log_swallowed_error.dart';
 import 'package:the_we_system/core/network/api_exception.dart';
 import 'package:the_we_system/core/network/dio_provider.dart';
 import 'package:the_we_system/features/approval/data/datasources/the_we_api_service.dart';
@@ -78,7 +79,7 @@ abstract class _RejectedApprovalEventController
     final eventKey = rejectedApprovalEventKey(document);
     final updated = {...?state.asData?.value, eventKey};
 
-    // 알림은 클릭 즉시 화면에서 제거하고, 영구 저장은 뒤에서 완료한다.
+    // 알림은 클릭 즉시 화면에서 제거하고, 영구 저장은 뒤에서 완료함
     state = AsyncData(updated);
 
     final preferences = await SharedPreferences.getInstance();
@@ -266,8 +267,9 @@ class ApprovalDashboardController
           acknowledgedLeaveRejectionIds: remote.acknowledgedLeaveRejectionIds,
         ),
       );
-    } catch (_) {
-      // A background notification check must not interrupt the active screen.
+    } catch (cause, stackTrace) {
+      logSwallowedError(cause, stackTrace);
+      // 백그라운드 알림 확인 실패가 현재 화면을 방해하면 안 됨
     }
   }
 
@@ -292,7 +294,8 @@ class ApprovalDashboardController
           ),
         );
         return true;
-      } catch (_) {
+      } catch (cause, stackTrace) {
+        logSwallowedError(cause, stackTrace);
         return false;
       }
     }();

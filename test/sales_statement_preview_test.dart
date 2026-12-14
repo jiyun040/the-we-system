@@ -18,7 +18,11 @@ void main() {
         'adjustmentAmount': 100000,
       });
       final text = statementPageText(
-        SalesStatement(projectName: '현장', items: [item]),
+        SalesStatement(
+          projectName: '현장',
+          items: [item],
+          noteOptions: const {'shortRental', 'shortMonth', 'negotiation'},
+        ),
         0,
         DateTime(2026, 10, 19),
       ).map((value) => value.text).toList();
@@ -27,7 +31,11 @@ void main() {
       expect(text.join(' '), contains('네고된 사항입니다'));
       expect(text.join(' '), isNot(contains('서비스 전용 비고')));
       final rendered = statementPageText(
-        SalesStatement(projectName: '현장', items: [item]),
+        SalesStatement(
+          projectName: '현장',
+          items: [item],
+          noteOptions: const {'shortRental', 'shortMonth', 'negotiation'},
+        ),
         0,
         DateTime(2026, 10, 19),
       );
@@ -42,7 +50,11 @@ void main() {
         adjustmentAmount: 0,
       );
       final fullMonthText = statementPageText(
-        SalesStatement(projectName: '현장', items: [fullMonth]),
+        SalesStatement(
+          projectName: '현장',
+          items: [fullMonth],
+          noteOptions: const {'negotiation'},
+        ),
         0,
         DateTime(2026, 10, 19),
       ).map((value) => value.text).join(' ');

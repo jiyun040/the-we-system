@@ -24,7 +24,8 @@ void main() {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          expect(options.data['month'], '2026-10');
+          // 수정 요청은 월을 바꾸지 않도록 month를 보내지 않음
+          expect(options.data.containsKey('month'), isFalse);
           expect(options.data['startDate'], '2026-10-01');
           expect(options.data['endDate'], '2026-10-31');
           expect(changed.contractStartDate, DateTime(2026, 8, 10));

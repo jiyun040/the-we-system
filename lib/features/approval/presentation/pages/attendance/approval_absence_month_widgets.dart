@@ -112,10 +112,10 @@ class ApprovalMonthAttendanceGrid extends StatelessWidget {
             final scheduleColor = holiday != null
                 ? TheWeColor.pink
                 : date.weekday == DateTime.sunday
-                ? const Color(0xFF60A5FA)
+                ? TheWeColor.chartHoliday
                 : date.weekday == DateTime.saturday
-                ? const Color(0xFF93C5FD)
-                : const Color(0xFF34D399);
+                ? TheWeColor.chartDayOff
+                : TheWeColor.chartWorked;
 
             return Container(
               padding: EdgeInsets.all(compact ? 3 : 12),
@@ -178,17 +178,17 @@ class ApprovalMonthAttendanceGrid extends StatelessWidget {
                   else if (date.weekday == DateTime.sunday)
                     _MonthScheduleTag(
                       label: '휴일',
-                      color: const Color(0xFF60A5FA),
+                      color: TheWeColor.chartHoliday,
                     )
                   else if (date.weekday == DateTime.saturday)
                     _MonthScheduleTag(
                       label: '휴무',
-                      color: const Color(0xFF93C5FD),
+                      color: TheWeColor.chartDayOff,
                     )
                   else
                     _MonthScheduleTag(
                       label: '정상근무',
-                      color: const Color(0xFF34D399),
+                      color: TheWeColor.chartWorked,
                     ),
                 ],
               ),
@@ -201,9 +201,9 @@ class ApprovalMonthAttendanceGrid extends StatelessWidget {
             spacing: 12,
             runSpacing: 6,
             children: [
-              ApprovalLegendDot(label: '정상근무', color: Color(0xFF34D399)),
-              ApprovalLegendDot(label: '휴일', color: Color(0xFF60A5FA)),
-              ApprovalLegendDot(label: '휴무', color: Color(0xFF93C5FD)),
+              ApprovalLegendDot(label: '정상근무', color: TheWeColor.chartWorked),
+              ApprovalLegendDot(label: '휴일', color: TheWeColor.chartHoliday),
+              ApprovalLegendDot(label: '휴무', color: TheWeColor.chartDayOff),
               ApprovalLegendDot(label: '공휴일', color: TheWeColor.pink),
             ],
           ),
@@ -254,7 +254,7 @@ class ApprovalTimelineChart extends StatelessWidget {
           height: 150,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFFF9FBFD),
+            color: TheWeColor.panelTint,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: TheWeColor.black300.withValues(alpha: 0.16),
@@ -287,7 +287,10 @@ class ApprovalTimelineChart extends StatelessWidget {
                     height: 22,
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF34D399), Color(0xFF93C5FD)],
+                        colors: [
+                          TheWeColor.chartWorked,
+                          TheWeColor.chartDayOff,
+                        ],
                       ),
                       borderRadius: BorderRadius.circular(999),
                     ),

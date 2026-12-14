@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
-/// 숫자 8자리를 입력하면 YYYY-MM-DD 모양으로 구분자를 자동 삽입한다.
+/// 숫자 8자리를 YYYY-MM-DD 모양으로 만들도록 구분자 자동 삽입
 class ApprovalDateInputFormatter extends TextInputFormatter {
   const ApprovalDateInputFormatter();
 
@@ -25,7 +25,7 @@ class ApprovalDateInputFormatter extends TextInputFormatter {
   }
 }
 
-/// 금액을 입력하는 즉시 천 단위 쉼표를 표시한다.
+/// 금액 입력 즉시 천 단위 쉼표 표시
 class ApprovalAmountInputFormatter extends TextInputFormatter {
   ApprovalAmountInputFormatter();
 
@@ -36,12 +36,16 @@ class ApprovalAmountInputFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    final negative = newValue.text.trimLeft().startsWith('-') ||
+    final negative =
+        newValue.text.trimLeft().startsWith('-') ||
         (oldValue.text.startsWith('-') && newValue.text.isNotEmpty);
     final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
     if (digits.isEmpty) {
       return negative
-          ? const TextEditingValue(text: '-', selection: TextSelection.collapsed(offset: 1))
+          ? const TextEditingValue(
+              text: '-',
+              selection: TextSelection.collapsed(offset: 1),
+            )
           : const TextEditingValue();
     }
     final number = int.tryParse(digits);
@@ -54,7 +58,7 @@ class ApprovalAmountInputFormatter extends TextInputFormatter {
   }
 }
 
-/// 수량처럼 쉼표가 필요 없는 숫자 입력에서 숫자 이외의 문자를 제거한다.
+/// 수량처럼 쉼표가 필요 없는 입력에서 숫자 외 문자 제거
 class ApprovalDigitsInputFormatter extends TextInputFormatter {
   const ApprovalDigitsInputFormatter();
 
@@ -78,7 +82,7 @@ String formatApprovalAmount(String value) {
       : ApprovalAmountInputFormatter._format.format(number);
 }
 
-/// 수량과 단가가 모두 입력되면 행 합계 금액을 계산한다.
+/// 수량과 단가가 모두 있으면 행 합계 금액 계산
 String calculateApprovalLineItemTotal({
   required String quantity,
   required String amount,
@@ -97,10 +101,10 @@ String calculateApprovalLineItemTotal({
   return (parsedQuantity * parsedAmount).toString();
 }
 
-/// 각 행의 합계금액을 더한다.
+/// 각 행의 합계금액 합산
 ///
-/// 수량이 없는 양식은 [amount]만 사용하므로, [total]이 비어 있으면 금액을
-/// 합산한다. 사용자가 합계금액을 직접 입력한 경우에는 해당 값을 우선한다.
+/// 수량이 없는 양식은 [amount]만 쓰므로 [total]이 비어 있으면 금액을 합산함
+/// 사용자가 직접 입력한 합계금액이 있으면 우선 적용
 String calculateApprovalLineItemsTotal(List<Map<String, String>> items) {
   final sum = items.fold<BigInt>(BigInt.zero, (total, item) {
     final enteredTotal = item['total']?.trim() ?? '';
@@ -111,7 +115,7 @@ String calculateApprovalLineItemsTotal(List<Map<String, String>> items) {
   return sum == BigInt.zero ? '' : sum.toString();
 }
 
-/// 결재 문서의 금액성/서술형 항목에 공통으로 사용하는 입력 정렬입니다.
+/// 결재 문서의 금액성·서술형 항목에 공통으로 쓰는 입력 정렬
 TextAlign approvalLineItemTextAlign(String key) {
   if (key == 'amount' || key == 'total') return TextAlign.end;
   if (key == 'item' || key == 'purpose') return TextAlign.start;

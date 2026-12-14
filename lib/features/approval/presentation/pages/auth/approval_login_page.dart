@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:the_we_system/features/approval/presentation/widgets/approval_auth_card.dart';
 import 'package:the_we_system/common/components/text_form_field.dart';
 import 'package:the_we_system/common/constants/color.dart';
 import 'package:the_we_system/common/constants/text_style.dart';
@@ -103,211 +104,190 @@ class _ApprovalLoginPageState extends ConsumerState<ApprovalLoginPage> {
 
     return Scaffold(
       backgroundColor: TheWeColor.white,
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Container(
-              padding: const EdgeInsets.all(32),
-              decoration: BoxDecoration(
-                color: TheWeColor.white,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 24,
-                    offset: const Offset(0, 18),
+      body: ApprovalAuthCard(
+        maxWidth: 560,
+        child: AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('로그인', style: TheWeTextStyle.pageTitle),
+
+              const SizedBox(height: 24),
+
+              Text('아이디', style: TheWeTextStyle.body),
+
+              const SizedBox(height: 8),
+
+              CustomTextFormField(
+                controller: idController,
+                autofillHints: const [AutofillHints.username],
+                keyboardType: TextInputType.text,
+                style: TheWeTextStyle.body.copyWith(fontSize: 16),
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
+                ),
+                onChanged: (_) => ref
+                    .read(approvalDashboardControllerProvider.notifier)
+                    .clearLoginError(),
+                onFieldSubmitted: (_) {
+                  passwordFocusNode.requestFocus();
+                },
+              ),
+
+              const SizedBox(height: 16),
+
+              Text('비밀번호', style: TheWeTextStyle.body),
+
+              const SizedBox(height: 8),
+
+              CustomTextFormField(
+                controller: passwordController,
+                focusNode: passwordFocusNode,
+                // 비밀번호 자동완성 힌트를 주면 iOS가 ASCII 키보드로 고정할 수 있음
+                // 가림 처리는 유지하되 언어 전환은 가능해야 함
+                // visiblePassword는 iOS에서 ASCII 키보드라 한글 전환이 막힘
+                // 일반 텍스트 필드로 두고 obscureText로 가림
+                keyboardType: TextInputType.text,
+                autocorrect: false,
+                enableSuggestions: false,
+                style: TheWeTextStyle.body.copyWith(fontSize: 16),
+                obscureText: !showPassword,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
+                  suffixIcon: IconButton(
+                    onPressed: () {
+                      setState(() {
+                        showPassword = !showPassword;
+                      });
+                    },
+                    icon: Icon(
+                      showPassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                  ),
+                ),
+                onChanged: (_) => ref
+                    .read(approvalDashboardControllerProvider.notifier)
+                    .clearLoginError(),
+                onFieldSubmitted: (_) => _login(),
+              ),
+
+              const SizedBox(height: 8),
+
+              Row(
+                children: [
+                  SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: Checkbox(
+                      value: rememberId,
+                      onChanged: (value) {
+                        setState(() {
+                          rememberId = value ?? false;
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: () {
+                      setState(() {
+                        rememberId = !rememberId;
+                      });
+                    },
+                    child: Text('아이디 저장', style: TheWeTextStyle.body),
                   ),
                 ],
               ),
-              child: AutofillGroup(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('로그인', style: TheWeTextStyle.pageTitle),
 
-                    const SizedBox(height: 24),
+              const SizedBox(height: 10),
 
-                    Text('아이디', style: TheWeTextStyle.body),
-
-                    const SizedBox(height: 8),
-
-                    CustomTextFormField(
-                      controller: idController,
-                      autofillHints: const [AutofillHints.username],
-                      keyboardType: TextInputType.text,
-                      style: TheWeTextStyle.body.copyWith(fontSize: 16),
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 16,
-                        ),
-                      ),
-                      onChanged: (_) => ref
-                          .read(approvalDashboardControllerProvider.notifier)
-                          .clearLoginError(),
-                      onFieldSubmitted: (_) {
-                        passwordFocusNode.requestFocus();
-                      },
+              if (state?.loginError.isNotEmpty ?? false)
+                Container(
+                  key: const Key('login-error-message'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: TheWeColor.dangerSurface,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: TheWeColor.danger.withValues(alpha: 0.28),
                     ),
-
-                    const SizedBox(height: 16),
-
-                    Text('비밀번호', style: TheWeTextStyle.body),
-
-                    const SizedBox(height: 8),
-
-                    CustomTextFormField(
-                      controller: passwordController,
-                      focusNode: passwordFocusNode,
-                      // iOS can lock the secure field to its ASCII password
-                      // keyboard when a password autofill hint is supplied.
-                      // Keep masking, but allow the user to switch languages.
-                      // visiblePassword maps to an ASCII-capable keyboard on iOS,
-                      // which prevents switching to the Korean keyboard. Keep
-                      // the field textual and rely on obscureText for masking.
-                      keyboardType: TextInputType.text,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      style: TheWeTextStyle.body.copyWith(fontSize: 16),
-                      obscureText: !showPassword,
-                      textInputAction: TextInputAction.done,
-                      decoration: InputDecoration(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 16,
-                        ),
-                        suffixIcon: IconButton(
-                          onPressed: () {
-                            setState(() {
-                              showPassword = !showPassword;
-                            });
-                          },
-                          icon: Icon(
-                            showPassword
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                        ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.error_outline_rounded,
+                        color: TheWeColor.danger,
+                        size: 20,
                       ),
-                      onChanged: (_) => ref
-                          .read(approvalDashboardControllerProvider.notifier)
-                          .clearLoginError(),
-                      onFieldSubmitted: (_) => _login(),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    Row(
-                      children: [
-                        SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: Checkbox(
-                            value: rememberId,
-                            onChanged: (value) {
-                              setState(() {
-                                rememberId = value ?? false;
-                              });
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        InkWell(
-                          onTap: () {
-                            setState(() {
-                              rememberId = !rememberId;
-                            });
-                          },
-                          child: Text('아이디 저장', style: TheWeTextStyle.body),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    if (state?.loginError.isNotEmpty ?? false)
-                      Container(
-                        key: const Key('login-error-message'),
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color: TheWeColor.dangerSurface,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: TheWeColor.danger.withValues(alpha: 0.28),
-                          ),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(
-                              Icons.error_outline_rounded,
-                              color: TheWeColor.danger,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                state!.loginError,
-                                style: TheWeTextStyle.body.copyWith(
-                                  color: TheWeColor.danger,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                    const SizedBox(height: 18),
-
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: FilledButton(
-                        onPressed: isLoggingIn ? null : _login,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: TheWeColor.black900,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
+                      const SizedBox(width: 10),
+                      Expanded(
                         child: Text(
-                          '로그인',
-                          style: TheWeTextStyle.subtitle.copyWith(
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () => context.pushNamed(AppRouteName.signup),
-                        child: Text(
-                          '회원가입',
+                          state!.loginError,
                           style: TheWeTextStyle.body.copyWith(
-                            color: TheWeColor.blue300,
+                            color: TheWeColor.danger,
                             fontWeight: FontWeight.w700,
+                            height: 1.4,
                           ),
                         ),
                       ),
+                    ],
+                  ),
+                ),
+
+              const SizedBox(height: 18),
+
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton(
+                  onPressed: isLoggingIn ? null : _login,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: TheWeColor.black900,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  ],
+                  ),
+                  child: Text(
+                    '로그인',
+                    style: TheWeTextStyle.subtitle.copyWith(
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
-            ),
+
+              const SizedBox(height: 10),
+
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => context.pushNamed(AppRouteName.signup),
+                  child: Text(
+                    '회원가입',
+                    style: TheWeTextStyle.body.copyWith(
+                      color: TheWeColor.blue300,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

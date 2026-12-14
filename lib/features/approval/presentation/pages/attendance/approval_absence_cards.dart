@@ -69,7 +69,7 @@ class ApprovalPrimaryStatusBox extends StatelessWidget {
     return Container(
       padding: TheWeInsets.card,
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: TheWeColor.surfaceAlt,
         borderRadius: BorderRadius.circular(TheWeRadius.xl),
       ),
       child: Column(
@@ -144,7 +144,7 @@ class ApprovalQuickLinkTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected
               ? TheWeColor.blue100.withValues(alpha: 0.45)
-              : const Color(0xFFF8FAFC),
+              : TheWeColor.surfaceAlt,
           borderRadius: BorderRadius.circular(TheWeRadius.lg),
         ),
         child: Row(
@@ -189,7 +189,7 @@ class ApprovalModeToggle extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? Colors.white : const Color(0xFFF3F4F6),
+          color: selected ? Colors.white : TheWeColor.grayLight,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: selected ? TheWeColor.black300 : Colors.transparent,
@@ -273,9 +273,7 @@ class ApprovalWeekStrip extends StatelessWidget {
                 height: 40,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: isToday
-                      ? TheWeColor.black900
-                      : const Color(0xFFF8FAFC),
+                  color: isToday ? TheWeColor.black900 : TheWeColor.surfaceAlt,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(

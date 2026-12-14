@@ -33,7 +33,7 @@ EmployeeAccount _directoryAccount({
 );
 
 void main() {
-  test('시스템 관리자는 휴가 관리 대상과 처리 권한에서 제외되지 않는다', () {
+  test('시스템 관리자는 휴가 관리 대상에서 제외하되 처리 권한은 유지한다', () {
     const admin = EmployeeAccount(
       id: 'admin',
       password: '',
@@ -58,7 +58,7 @@ void main() {
       leaveRequests: const [request],
     );
 
-    expect(state.leaveManagementAccounts, contains(admin));
+    expect(state.leaveManagementAccounts, isNot(contains(admin)));
     expect(state.canActOnLeave(request), isTrue);
   });
 
@@ -168,7 +168,8 @@ void main() {
 
   test('근속 3개월 직원은 낮게 저장된 월차보다 발생 월차를 우선한다', () {
     final now = DateTime.now();
-    final hireDate = DateTime(now.year, now.month - 3, now.day);
+    // 실행일에 흔들리지 않도록 1일 입사로 고정
+    final hireDate = DateTime(now.year, now.month - 3);
     final account = EmployeeAccount(
       id: 'three-month-employee',
       password: '',
@@ -185,7 +186,9 @@ void main() {
     );
 
     expect(state.totalCompletedServiceMonthsFor(account), 3);
-    expect(state.monthlyLeaveDaysFor(account), 3);
+    // 월차는 매년 1월에 초기화
+    final accrued = hireDate.year < now.year ? now.month - 1 : 3;
+    expect(state.monthlyLeaveDaysFor(account), accrued);
   });
 
   test('근속기간은 년과 개월을 함께 표시한다', () {

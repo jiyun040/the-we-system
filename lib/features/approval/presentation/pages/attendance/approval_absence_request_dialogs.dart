@@ -59,130 +59,81 @@ class _OvertimeRequestDialogState extends State<ApprovalOvertimeRequestDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final screen = MediaQuery.sizeOf(context);
-    final isPhone = screen.width < 520;
-
-    return TheWeModalSurface(
-      maxWidth: 820,
-      width: isPhone ? screen.width - 36 : null,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TheWeModalHeader(
-            title: '초과근로 신청',
-            onClose: () => Navigator.of(context).pop(),
-          ),
-          const SizedBox(height: 18),
-          Flexible(
-            child: SizedBox(
-              width: isPhone ? screen.width - 72 : 760,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ApprovalDialogField(
-                      label: '출근체크일',
-                      child: ApprovalInlineBox(text: checkDate),
-                    ),
-                    ApprovalDialogField(
-                      label: '초과근로신청',
-                      child: Column(
-                        children: [
-                          ApprovalOvertimeDateTimeRow(
-                            label: '초과근로발생시작일',
-                            date: startDate,
-                            hour: startHour,
-                            minute: startMinute,
-                            onHourChanged: (value) =>
-                                setState(() => startHour = value ?? startHour),
-                            onMinuteChanged: (value) => setState(
-                              () => startMinute = value ?? startMinute,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          ApprovalOvertimeDateTimeRow(
-                            label: '초과근로발생종료일',
-                            date: endDate,
-                            hour: endHour,
-                            minute: endMinute,
-                            onHourChanged: (value) =>
-                                setState(() => endHour = value ?? endHour),
-                            onMinuteChanged: (value) =>
-                                setState(() => endMinute = value ?? endMinute),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 24,
-                      runSpacing: 12,
-                      children: [
-                        ApprovalSmallStat(
-                          label: '초과근로시간',
-                          value: _durationLabel,
-                        ),
-                        const ApprovalSmallStat(
-                          label: '잔여 초과근로시간',
-                          value: '12h 0m',
-                        ),
-                        ApprovalSmallStat(
-                          label: '신청 후 초과근로시간',
-                          value: _durationLabel,
-                        ),
-                      ],
-                    ),
-                    if (_invalidTime) ...[
-                      const SizedBox(height: 14),
-                      Text(
-                        '신청 시간이 잘못되었습니다.',
-                        style: TheWeTextStyle.body.copyWith(
-                          color: TheWeColor.pink,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 18),
-                    ApprovalDialogField(
-                      label: '신청사유',
-                      child: CustomTextFormField(
-                        controller: reasonController,
-                        minLines: 4,
-                        maxLines: 4,
-                        decoration: const InputDecoration(
-                          hintText: '신청 사유를 입력하세요.',
-                        ),
-                      ),
-                    ),
-                  ],
+    return _AttendanceRequestFrame(
+      title: '초과근로 신청',
+      actions: TheWeModalActions(
+        primaryLabel: '전자결재 상신',
+        secondaryLabel: '취소',
+        primaryColor: TheWeColor.blue300,
+        onSecondaryPressed: () => Navigator.of(context).pop(),
+        onPrimaryPressed: _invalidTime
+            ? null
+            : () => Navigator.of(context).pop(
+                AttendanceRequestRecord(
+                  type: '초과근로 신청서',
+                  date: checkDate,
+                  timeRange:
+                      '${formatApprovalClock(startHour, startMinute)} ~ ${formatApprovalClock(endHour, endMinute)}',
+                  status: '결재대기',
+                  reason: reasonController.text.trim().isEmpty
+                      ? '초과근무 사유 미입력'
+                      : reasonController.text.trim(),
                 ),
               ),
-            ),
+      ),
+      children: [
+        ApprovalDialogField(
+          label: '출근체크일',
+          child: ApprovalInlineBox(text: checkDate),
+        ),
+        ApprovalDialogField(
+          label: '초과근로신청',
+          child: Column(
+            children: [
+              ApprovalOvertimeDateTimeRow(
+                label: '초과근로발생시작일',
+                date: startDate,
+                hour: startHour,
+                minute: startMinute,
+                onHourChanged: (value) =>
+                    setState(() => startHour = value ?? startHour),
+                onMinuteChanged: (value) =>
+                    setState(() => startMinute = value ?? startMinute),
+              ),
+              const SizedBox(height: 12),
+              ApprovalOvertimeDateTimeRow(
+                label: '초과근로발생종료일',
+                date: endDate,
+                hour: endHour,
+                minute: endMinute,
+                onHourChanged: (value) =>
+                    setState(() => endHour = value ?? endHour),
+                onMinuteChanged: (value) =>
+                    setState(() => endMinute = value ?? endMinute),
+              ),
+            ],
           ),
-          const SizedBox(height: 22),
-          TheWeModalActions(
-            primaryLabel: '전자결재 상신',
-            secondaryLabel: '취소',
-            primaryColor: TheWeColor.blue300,
-            onSecondaryPressed: () => Navigator.of(context).pop(),
-            onPrimaryPressed: _invalidTime
-                ? null
-                : () => Navigator.of(context).pop(
-                    AttendanceRequestRecord(
-                      type: '초과근로 신청서',
-                      date: checkDate,
-                      timeRange:
-                          '${startHour.toString().padLeft(2, '0')}:${startMinute.toString().padLeft(2, '0')} ~ ${endHour.toString().padLeft(2, '0')}:${endMinute.toString().padLeft(2, '0')}',
-                      status: '결재대기',
-                      reason: reasonController.text.trim().isEmpty
-                          ? '초과근무 사유 미입력'
-                          : reasonController.text.trim(),
-                    ),
-                  ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 24,
+          runSpacing: 12,
+          children: [
+            ApprovalSmallStat(label: '초과근로시간', value: _durationLabel),
+            const ApprovalSmallStat(label: '잔여 초과근로시간', value: '12h 0m'),
+            ApprovalSmallStat(label: '신청 후 초과근로시간', value: _durationLabel),
+          ],
+        ),
+        if (_invalidTime) ...[
+          const SizedBox(height: 14),
+          Text(
+            '신청 시간이 잘못되었습니다.',
+            style: TheWeTextStyle.body.copyWith(color: TheWeColor.pink),
           ),
         ],
-      ),
+        const SizedBox(height: 18),
+        ApprovalReasonField(controller: reasonController),
+      ],
     );
   }
 }
@@ -267,190 +218,146 @@ class _WorkTimeCorrectionDialogState
 
   @override
   Widget build(BuildContext context) {
-    final screen = MediaQuery.sizeOf(context);
-    final isPhone = screen.width < 520;
-
-    return TheWeModalSurface(
-      maxWidth: 820,
-      width: isPhone ? screen.width - 36 : null,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TheWeModalHeader(
-            title: '근무시간수정 신청',
-            onClose: () => Navigator.of(context).pop(),
+    return _AttendanceRequestFrame(
+      title: '근무시간수정 신청',
+      actions: TheWeModalActions(
+        primaryLabel: '전자결재 상신',
+        secondaryLabel: '취소',
+        primaryColor: TheWeColor.blue300,
+        onSecondaryPressed: () => Navigator.of(context).pop(),
+        onPrimaryPressed: () => Navigator.of(context).pop(
+          AttendanceRequestRecord(
+            type: '근무시간 수정 신청서',
+            date: selectedDate,
+            timeRange: corrections.isEmpty
+                ? '타임라인 없음'
+                : '${corrections.length}건 수정',
+            status: '결재대기',
+            reason: reasonController.text.trim().isEmpty
+                ? '근무시간 수정 사유 미입력'
+                : reasonController.text.trim(),
           ),
-          const SizedBox(height: 18),
-          Flexible(
-            child: SizedBox(
-              width: isPhone ? screen.width - 72 : 760,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ApprovalDialogField(
-                      label: '수정 신청일',
-                      child: ApprovalInlineBox(text: selectedDate),
-                    ),
-                    ApprovalDialogField(
-                      label: '근무시간 수정',
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ApprovalOvertimeDateTimeRow(
-                            label: '수정 시작 시간',
-                            date: selectedDate,
-                            hour: startHour,
-                            minute: startMinute,
-                            onHourChanged: (value) =>
-                                setState(() => startHour = value ?? startHour),
-                            onMinuteChanged: (value) => setState(
-                              () => startMinute = value ?? startMinute,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          ApprovalOvertimeDateTimeRow(
-                            label: '수정 종료 시간',
-                            date: selectedDate,
-                            hour: endHour,
-                            minute: endMinute,
-                            onHourChanged: (value) =>
-                                setState(() => endHour = value ?? endHour),
-                            onMinuteChanged: (value) =>
-                                setState(() => endMinute = value ?? endMinute),
-                          ),
-                          const SizedBox(height: 14),
-                          Row(
-                            children: [
-                              OutlinedButton(
-                                onPressed: _addCorrection,
-                                child: const Text('추가'),
-                              ),
-                              const SizedBox(width: 8),
-                              OutlinedButton(
-                                onPressed: selectedCorrectionIndex == null
-                                    ? null
-                                    : _deleteSelectedCorrection,
-                                child: const Text('삭제'),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: TheWeColor.surfaceAlt,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: corrections.isEmpty
-                                ? Text(
-                                    '타임라인 내역이 없습니다.',
-                                    style: TheWeTextStyle.body.copyWith(
-                                      color: TheWeColor.black500,
-                                    ),
-                                  )
-                                : Column(
-                                    children: List.generate(corrections.length, (
-                                      index,
-                                    ) {
-                                      final item = corrections[index];
-                                      final selected =
-                                          selectedCorrectionIndex == index;
-                                      return InkWell(
-                                        onTap: () => setState(
-                                          () => selectedCorrectionIndex = index,
-                                        ),
-                                        borderRadius: BorderRadius.circular(10),
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 7,
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              Icon(
-                                                selected
-                                                    ? Icons.radio_button_checked
-                                                    : Icons.radio_button_off,
-                                                color: selected
-                                                    ? TheWeColor.blue300
-                                                    : TheWeColor.black300,
-                                                size: 20,
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: Text(
-                                                  item.label,
-                                                  style: TheWeTextStyle.body,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                    }),
-                                  ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 32,
-                      runSpacing: 12,
-                      children: [
-                        const ApprovalSmallStat(label: '신청일 근로시간', value: '0h'),
-                        ApprovalSmallStat(
-                          label: '수정 후 근로시간',
-                          value: _durationText(_correctedMinutes),
-                        ),
-                        ApprovalSmallStat(
-                          label: '주간 총 근로시간',
-                          value: _durationText(_correctedMinutes),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    ApprovalDialogField(
-                      label: '신청사유',
-                      child: CustomTextFormField(
-                        controller: reasonController,
-                        minLines: 4,
-                        maxLines: 4,
-                        decoration: const InputDecoration(
-                          hintText: '신청 사유를 입력하세요.',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 22),
-          TheWeModalActions(
-            primaryLabel: '전자결재 상신',
-            secondaryLabel: '취소',
-            primaryColor: TheWeColor.blue300,
-            onSecondaryPressed: () => Navigator.of(context).pop(),
-            onPrimaryPressed: () => Navigator.of(context).pop(
-              AttendanceRequestRecord(
-                type: '근무시간 수정 신청서',
-                date: selectedDate,
-                timeRange: corrections.isEmpty
-                    ? '타임라인 없음'
-                    : '${corrections.length}건 수정',
-                status: '결재대기',
-                reason: reasonController.text.trim().isEmpty
-                    ? '근무시간 수정 사유 미입력'
-                    : reasonController.text.trim(),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
+      children: [
+        ApprovalDialogField(
+          label: '수정 신청일',
+          child: ApprovalInlineBox(text: selectedDate),
+        ),
+        ApprovalDialogField(
+          label: '근무시간 수정',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ApprovalOvertimeDateTimeRow(
+                label: '수정 시작 시간',
+                date: selectedDate,
+                hour: startHour,
+                minute: startMinute,
+                onHourChanged: (value) =>
+                    setState(() => startHour = value ?? startHour),
+                onMinuteChanged: (value) =>
+                    setState(() => startMinute = value ?? startMinute),
+              ),
+              const SizedBox(height: 12),
+              ApprovalOvertimeDateTimeRow(
+                label: '수정 종료 시간',
+                date: selectedDate,
+                hour: endHour,
+                minute: endMinute,
+                onHourChanged: (value) =>
+                    setState(() => endHour = value ?? endHour),
+                onMinuteChanged: (value) =>
+                    setState(() => endMinute = value ?? endMinute),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  OutlinedButton(
+                    onPressed: _addCorrection,
+                    child: const Text('추가'),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    onPressed: selectedCorrectionIndex == null
+                        ? null
+                        : _deleteSelectedCorrection,
+                    child: const Text('삭제'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: TheWeColor.surfaceAlt,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: corrections.isEmpty
+                    ? Text(
+                        '타임라인 내역이 없습니다.',
+                        style: TheWeTextStyle.body.copyWith(
+                          color: TheWeColor.black500,
+                        ),
+                      )
+                    : Column(
+                        children: List.generate(corrections.length, (index) {
+                          final item = corrections[index];
+                          final selected = selectedCorrectionIndex == index;
+                          return InkWell(
+                            onTap: () =>
+                                setState(() => selectedCorrectionIndex = index),
+                            borderRadius: BorderRadius.circular(10),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 7),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    selected
+                                        ? Icons.radio_button_checked
+                                        : Icons.radio_button_off,
+                                    color: selected
+                                        ? TheWeColor.blue300
+                                        : TheWeColor.black300,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      item.label,
+                                      style: TheWeTextStyle.body,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 32,
+          runSpacing: 12,
+          children: [
+            const ApprovalSmallStat(label: '신청일 근로시간', value: '0h'),
+            ApprovalSmallStat(
+              label: '수정 후 근로시간',
+              value: _durationText(_correctedMinutes),
+            ),
+            ApprovalSmallStat(
+              label: '주간 총 근로시간',
+              value: _durationText(_correctedMinutes),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        ApprovalReasonField(controller: reasonController),
+      ],
     );
   }
 }
@@ -474,6 +381,55 @@ class _WorkTimeCorrectionEntry {
       (endHour * 60 + endMinute) - (startHour * 60 + startMinute);
 
   String get label =>
-      '$date ${startHour.toString().padLeft(2, '0')}:${startMinute.toString().padLeft(2, '0')} ~ '
-      '${endHour.toString().padLeft(2, '0')}:${endMinute.toString().padLeft(2, '0')} 근무시간 추가';
+      '$date ${formatApprovalClock(startHour, startMinute)} ~ '
+      '${formatApprovalClock(endHour, endMinute)} 근무시간 추가';
+}
+
+/// 근태 신청 창의 제목·스크롤 본문·하단 버튼 배치
+class _AttendanceRequestFrame extends StatelessWidget {
+  const _AttendanceRequestFrame({
+    required this.title,
+    required this.children,
+    required this.actions,
+  });
+
+  final String title;
+  final List<Widget> children;
+  final Widget actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    final isPhone = screen.width < 520;
+
+    return TheWeModalSurface(
+      maxWidth: 820,
+      width: isPhone ? screen.width - 36 : null,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TheWeModalHeader(
+            title: title,
+            onClose: () => Navigator.of(context).pop(),
+          ),
+          const SizedBox(height: 18),
+          Flexible(
+            child: SizedBox(
+              width: isPhone ? screen.width - 72 : 760,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: children,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 22),
+          actions,
+        ],
+      ),
+    );
+  }
 }

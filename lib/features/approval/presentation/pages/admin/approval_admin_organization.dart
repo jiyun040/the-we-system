@@ -262,26 +262,12 @@ Future<void> deleteAdminDepartment(
     );
     return;
   }
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      backgroundColor: TheWeColor.surfaceAlt,
-      title: const Text('부서 삭제'),
-      content: Text('$department 부서를 삭제할까요?'),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, false),
-          child: const Text('취소'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dialogContext, true),
-          style: FilledButton.styleFrom(backgroundColor: TheWeColor.danger),
-          child: const Text('삭제'),
-        ),
-      ],
-    ),
+  final confirmed = await _confirmDelete(
+    context,
+    title: '부서 삭제',
+    message: '$department 부서를 삭제할까요?',
   );
-  if (confirmed != true || !context.mounted) return;
+  if (!confirmed || !context.mounted) return;
   final message = ref
       .read(approvalDashboardControllerProvider.notifier)
       .deleteDepartment(department);
@@ -295,12 +281,32 @@ Future<void> deleteAdminEmployee(
   WidgetRef ref,
   EmployeeAccount employee,
 ) async {
+  final confirmed = await _confirmDelete(
+    context,
+    title: '구성원 삭제',
+    message: '${employee.name}님의 계정을 비활성화하고 조직도에서 제외할까요?',
+  );
+  if (!confirmed || !context.mounted) return;
+  final message = ref
+      .read(approvalDashboardControllerProvider.notifier)
+      .deleteEmployee(employee.id);
+  if (message != null) {
+    showTheWeSnackBar(context, message: message, type: TheWeSnackBarType.error);
+  }
+}
+
+/// 삭제 확인 창을 띄우고 '삭제'를 누른 경우에만 true 반환
+Future<bool> _confirmDelete(
+  BuildContext context, {
+  required String title,
+  required String message,
+}) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
       backgroundColor: TheWeColor.surfaceAlt,
-      title: const Text('구성원 삭제'),
-      content: Text('${employee.name}님의 계정을 비활성화하고 조직도에서 제외할까요?'),
+      title: Text(title),
+      content: Text(message),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext, false),
@@ -314,13 +320,7 @@ Future<void> deleteAdminEmployee(
       ],
     ),
   );
-  if (confirmed != true || !context.mounted) return;
-  final message = ref
-      .read(approvalDashboardControllerProvider.notifier)
-      .deleteEmployee(employee.id);
-  if (message != null) {
-    showTheWeSnackBar(context, message: message, type: TheWeSnackBarType.error);
-  }
+  return confirmed == true;
 }
 
 class _DepartmentNameDialog extends StatefulWidget {

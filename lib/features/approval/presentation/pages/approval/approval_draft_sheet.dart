@@ -189,7 +189,7 @@ class _AttachmentDropAreaState extends State<_AttachmentDropArea> {
             width: _dragging ? 2 : 1,
           ),
           borderRadius: BorderRadius.circular(8),
-          color: _dragging ? TheWeColor.blueSurface : const Color(0xFFFBFCFE),
+          color: _dragging ? TheWeColor.blueSurface : TheWeColor.dropSurface,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

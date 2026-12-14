@@ -57,7 +57,7 @@ class ApprovalCalendarDayCard extends StatelessWidget {
               color: isSelected
                   ? TheWeColor.black900
                   : isToday
-                  ? const Color(0xFFE7ECFF)
+                  ? TheWeColor.selectedDay
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
             ),
@@ -90,7 +90,7 @@ class ApprovalCalendarDayCard extends StatelessWidget {
                     color: isSelected
                         ? TheWeColor.black900
                         : isToday
-                        ? const Color(0xFFE7ECFF)
+                        ? TheWeColor.selectedDay
                         : Colors.transparent,
                     shape: BoxShape.circle,
                   ),

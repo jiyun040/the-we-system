@@ -63,14 +63,7 @@ class ApprovalManagementGroupCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: TheWeColor.blue100.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(data.badge, style: TheWeTextStyle.caption),
-          ),
+          ApprovalAttendanceBadge(data.badge),
           const SizedBox(height: 18),
           Text(data.title, style: TheWeTextStyle.title),
           const SizedBox(height: 14),
@@ -191,38 +184,22 @@ class ApprovalGenericTable extends StatelessWidget {
             width: width,
             child: Column(
               children: [
-                Container(
-                  height: 48,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF5F7FA),
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(12),
-                    ),
-                  ),
-                  child: Row(
-                    children: headers
-                        .map(
-                          (header) => ApprovalAttendanceTableCell(
-                            header.label,
-                            flex: header.flex,
-                            header: true,
-                          ),
-                        )
-                        .toList(),
-                  ),
+                ApprovalAttendanceHeaderRow(
+                  children: headers
+                      .map(
+                        (header) => ApprovalAttendanceTableCell(
+                          header.label,
+                          flex: header.flex,
+                          header: true,
+                        ),
+                      )
+                      .toList(),
                 ),
                 if (rows.isEmpty)
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 32),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        top: BorderSide(
-                          color: TheWeColor.black300.withValues(alpha: 0.18),
-                        ),
-                      ),
-                    ),
+                    decoration: BoxDecoration(border: approvalTableRowDivider),
                     child: Text(
                       emptyMessage,
                       textAlign: TextAlign.center,
@@ -237,11 +214,7 @@ class ApprovalGenericTable extends StatelessWidget {
                       height: 52,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        border: Border(
-                          top: BorderSide(
-                            color: TheWeColor.black300.withValues(alpha: 0.18),
-                          ),
-                        ),
+                        border: approvalTableRowDivider,
                       ),
                       child: Row(
                         children: [
@@ -328,13 +301,7 @@ class ApprovalRequestTable extends StatelessWidget {
                   Container(
                     height: 70,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      border: Border(
-                        top: BorderSide(
-                          color: TheWeColor.black300.withValues(alpha: 0.18),
-                        ),
-                      ),
-                    ),
+                    decoration: BoxDecoration(border: approvalTableRowDivider),
                     child: Text(
                       '목록이 없습니다.',
                       style: TheWeTextStyle.body.copyWith(
@@ -348,11 +315,7 @@ class ApprovalRequestTable extends StatelessWidget {
                       height: 48,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        border: Border(
-                          top: BorderSide(
-                            color: TheWeColor.black300.withValues(alpha: 0.18),
-                          ),
-                        ),
+                        border: approvalTableRowDivider,
                       ),
                       child: Row(
                         children: [
@@ -370,6 +333,31 @@ class ApprovalRequestTable extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// 근태 표 행 사이의 구분선
+final approvalTableRowDivider = Border(
+  top: BorderSide(color: TheWeColor.black300.withValues(alpha: 0.18)),
+);
+
+/// 근태 표의 머리행
+class ApprovalAttendanceHeaderRow extends StatelessWidget {
+  const ApprovalAttendanceHeaderRow({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: const BoxDecoration(
+        color: TheWeColor.tableHeader,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+      ),
+      child: Row(children: children),
     );
   }
 }
@@ -442,4 +430,39 @@ class ApprovalMobileDataCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 근태 그룹 카드 상단의 알약 모양 배지
+class ApprovalAttendanceBadge extends StatelessWidget {
+  const ApprovalAttendanceBadge(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    decoration: BoxDecoration(
+      color: TheWeColor.blue100.withValues(alpha: 0.45),
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(label, style: TheWeTextStyle.caption),
+  );
+}
+
+/// 카드들을 같은 너비의 가로 한 줄로 배치함
+class ApprovalEqualRow extends StatelessWidget {
+  const ApprovalEqualRow({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (var index = 0; index < children.length; index++) ...[
+        Expanded(child: children[index]),
+        if (index != children.length - 1) const SizedBox(width: 12),
+      ],
+    ],
+  );
 }

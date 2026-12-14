@@ -3,8 +3,12 @@ import 'approval_home_calendar_day.dart';
 import 'approval_home_calendar_dialog.dart';
 import 'approval_home_calendar_holidays.dart';
 import 'approval_home_calendar_models.dart';
+import 'package:the_we_system/core/logging/log_swallowed_error.dart';
 import 'package:the_we_system/core/network/dio_provider.dart';
 import 'package:the_we_system/features/approval/presentation/pages/admin/approval_admin_direct_leave.dart';
+
+part 'approval_home_selected_day_events.dart';
+part 'approval_home_calendar_event_actions.dart';
 
 class ApprovalHomeCalendarPanel extends ConsumerStatefulWidget {
   const ApprovalHomeCalendarPanel({super.key});
@@ -20,6 +24,9 @@ class _ApprovalHomeCalendarPanelState
   late DateTime _selectedDay;
   final Map<DateTime, List<ApprovalCalendarEvent>> _events = {};
   String? _loadError;
+
+  /// 분리한 확장에서 화면 상태를 바꿀 때 사용함
+  void _update(VoidCallback change) => setState(change);
 
   @override
   void initState() {
@@ -62,7 +69,8 @@ class _ApprovalHomeCalendarPanelState
         _appendFieldTeamLeaveRequests();
         _loadError = null;
       });
-    } catch (_) {
+    } catch (cause, stackTrace) {
+      logSwallowedError(cause, stackTrace);
       if (mounted) setState(() => _loadError = '공유 일정을 불러오지 못했습니다.');
     }
   }
@@ -141,211 +149,6 @@ class _ApprovalHomeCalendarPanelState
   List<ApprovalCalendarEvent> _eventsForDay(DateTime day) {
     return _events[DateUtils.dateOnly(day)] ?? const [];
   }
-
-  Future<void> _openAddEventDialog(DateTime day) async {
-    final event = await showDialog<ApprovalCalendarEvent>(
-      context: context,
-      builder: (context) => ApprovalCalendarEventDialog(date: day),
-    );
-
-    if (event == null || !mounted) return;
-
-    try {
-      await ref
-          .read(dioProvider)
-          .post<Map<String, dynamic>>(
-            '/calendar/events',
-            data: {
-              'date': day.toIso8601String().substring(0, 10),
-              'title': event.title,
-              'time': event.time,
-              'place': event.place,
-              'colorKey': event.colorKey,
-            },
-          );
-      await _loadEvents();
-      if (mounted) {
-        setState(() {
-          _selectedDay = DateUtils.dateOnly(day);
-          _focusedDay = DateUtils.dateOnly(day);
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _loadError = '일정을 저장하지 못했습니다.');
-    }
-  }
-
-  Future<void> _openEventDetail(
-    DateTime day,
-    ApprovalCalendarEvent event,
-  ) async {
-    final action = await showDialog<ApprovalCalendarEventAction>(
-      context: context,
-      builder: (context) => TheWeModalSurface(
-        maxWidth: 440,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const TheWeModalAlertIcon(
-              icon: Icons.event_note_rounded,
-              foregroundColor: TheWeColor.blue300,
-              backgroundColor: TheWeColor.blueSurface,
-            ),
-            const SizedBox(height: 18),
-            Text(
-              event.title,
-              textAlign: TextAlign.center,
-              style: TheWeTextStyle.title.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 16),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ApprovalCalendarDetailLine(
-                  label: '날짜',
-                  value: formatApprovalKoreanDate(day),
-                ),
-                ApprovalCalendarDetailLine(
-                  label: '작성자',
-                  value: event.authorName,
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (_canManage(event))
-                  OutlinedButton(
-                    onPressed: () => Navigator.of(
-                      context,
-                    ).pop(ApprovalCalendarEventAction.delete),
-                    child: Text(
-                      event.kind == 'leave' ? '휴가 삭제' : '삭제',
-                      style: TheWeTextStyle.body.copyWith(
-                        color: TheWeColor.pink,
-                      ),
-                    ),
-                  ),
-                const SizedBox(width: 10),
-                if (_canManage(event))
-                  OutlinedButton(
-                    onPressed: () => Navigator.of(
-                      context,
-                    ).pop(ApprovalCalendarEventAction.edit),
-                    child: Text(event.kind == 'leave' ? '휴가 수정' : '수정'),
-                  ),
-                const SizedBox(width: 10),
-                FilledButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: TheWeColor.blue300,
-                  ),
-                  child: const Text('닫기'),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (!mounted) return;
-
-    if (action == ApprovalCalendarEventAction.delete) {
-      try {
-        if (event.kind == 'leave') {
-          final message = await ref
-              .read(approvalDashboardControllerProvider.notifier)
-              .deleteLeaveForEmployee(_leaveRequestId(event));
-          if (message != null) {
-            if (mounted) setState(() => _loadError = message);
-            return;
-          }
-        } else {
-          await ref
-              .read(dioProvider)
-              .delete<void>('/calendar/events/${event.id}');
-        }
-        await _loadEvents();
-      } catch (_) {
-        if (mounted) setState(() => _loadError = '일정을 삭제하지 못했습니다.');
-      }
-      return;
-    }
-
-    if (action != ApprovalCalendarEventAction.edit) return;
-
-    if (event.kind == 'leave') {
-      final state = ref.read(approvalDashboardControllerProvider).asData?.value;
-      final requestId = _leaveRequestId(event);
-      final request = state?.leaveRequests
-          .where((item) => item.id == requestId)
-          .firstOrNull;
-      final account = state?.accounts
-          .where((item) => item.id == event.authorId)
-          .firstOrNull;
-      if (request == null || account == null) {
-        setState(() => _loadError = '수정할 휴가 내역을 찾을 수 없습니다.');
-        return;
-      }
-      await showAdminEditLeaveDialog(context, ref, account, request);
-      if (mounted) await _loadEvents();
-      return;
-    }
-
-    final edited = await showDialog<ApprovalCalendarEvent>(
-      context: context,
-      builder: (context) =>
-          ApprovalCalendarEventDialog(date: day, initialEvent: event),
-    );
-
-    if (edited == null || !mounted) return;
-
-    try {
-      await ref
-          .read(dioProvider)
-          .patch<Map<String, dynamic>>(
-            '/calendar/events/${event.id}',
-            data: {
-              'title': edited.title,
-              'time': edited.time,
-              'place': edited.place,
-              'colorKey': edited.colorKey,
-            },
-          );
-      await _loadEvents();
-    } catch (_) {
-      if (mounted) setState(() => _loadError = '일정을 수정하지 못했습니다.');
-    }
-  }
-
-  bool _canEdit(ApprovalCalendarEvent event) {
-    final user = ref
-        .read(approvalDashboardControllerProvider)
-        .asData
-        ?.value
-        .currentUser;
-    return event.authorId == user?.id ||
-        user?.isAdmin == true ||
-        user?.normalizedId == 'admin';
-  }
-
-  bool _canManage(ApprovalCalendarEvent event) {
-    if (event.kind == 'leave') {
-      final user = ref
-          .read(approvalDashboardControllerProvider)
-          .asData
-          ?.value
-          .currentUser;
-      return user?.isAdmin == true || user?.normalizedId == 'admin';
-    }
-    return _canEdit(event);
-  }
-
-  String _leaveRequestId(ApprovalCalendarEvent event) =>
-      event.id.replaceFirst('leave-', '');
 
   Map<DateTime, String> _holidays = const {};
 
@@ -502,116 +305,6 @@ class _ApprovalHomeCalendarPanelState
           ],
         );
       },
-    );
-  }
-}
-
-class _SelectedDayEvents extends StatelessWidget {
-  const _SelectedDayEvents({
-    required this.date,
-    required this.events,
-    required this.onAddEvent,
-    required this.onEventTap,
-    this.holidayName,
-  });
-
-  final DateTime date;
-  final String? holidayName;
-  final List<ApprovalCalendarEvent> events;
-  final VoidCallback onAddEvent;
-  final ValueChanged<ApprovalCalendarEvent> onEventTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final header = Row(
-      children: [
-        Expanded(
-          child: Text.rich(
-            TextSpan(
-              text: '${date.month}월 ${date.day}일 일정',
-              children: [
-                if (holidayName?.trim().isNotEmpty ?? false)
-                  TextSpan(
-                    text: '  ${holidayName!.trim()}',
-                    style: const TextStyle(color: TheWeColor.danger),
-                  ),
-              ],
-            ),
-            style: TheWeTextStyle.caption.copyWith(
-              color: TheWeColor.black500,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        TextButton.icon(
-          onPressed: onAddEvent,
-          icon: const Icon(Icons.add_rounded, size: 18),
-          label: const Text('일정 추가'),
-        ),
-      ],
-    );
-
-    if (events.isEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          header,
-          Text(
-            '등록된 일정이 없습니다.',
-            style: TheWeTextStyle.caption.copyWith(color: TheWeColor.black500),
-          ),
-        ],
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        header,
-        const SizedBox(height: 8),
-        ...events.map(
-          (event) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: InkWell(
-              onTap: () => onEventTap(event),
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: event.color.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: event.color,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        event.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TheWeTextStyle.body,
-                      ),
-                    ),
-                    Text(event.authorName, style: TheWeTextStyle.caption),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

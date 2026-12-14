@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:the_we_system/common/constants/color.dart';
 import 'package:the_we_system/common/constants/text_style.dart';
 
-/// 뒤로가기 버튼과 제목(선택: 설명·액션 버튼)이 있는 하위 페이지 틀.
+/// 뒤로가기 버튼과 제목(선택: 설명·액션 버튼)이 있는 하위 페이지 틀
 /// 보관된 매출관리대장·근태관리 기록부 페이지
 class TheWeSubPageScaffold extends StatelessWidget {
   const TheWeSubPageScaffold({

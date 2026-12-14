@@ -1,4 +1,5 @@
 import 'approval_absence_dependencies.dart';
+import 'approval_absence_seed.dart';
 
 class ApprovalOvertimeDateTimeRow extends StatelessWidget {
   const ApprovalOvertimeDateTimeRow({
@@ -94,8 +95,7 @@ class _TimePickerField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final time =
-        '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+    final time = formatApprovalClock(hour, minute);
 
     return Material(
       color: Colors.transparent,
@@ -191,6 +191,26 @@ class ApprovalDialogField extends StatelessWidget {
                 Expanded(child: child),
               ],
             ),
+    );
+  }
+}
+
+/// 근태 신청 창의 사유 입력란
+class ApprovalReasonField extends StatelessWidget {
+  const ApprovalReasonField({super.key, required this.controller});
+
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return ApprovalDialogField(
+      label: '신청사유',
+      child: CustomTextFormField(
+        controller: controller,
+        minLines: 4,
+        maxLines: 4,
+        decoration: const InputDecoration(hintText: '신청 사유를 입력하세요.'),
+      ),
     );
   }
 }

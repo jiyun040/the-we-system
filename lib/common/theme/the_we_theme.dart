@@ -78,7 +78,7 @@ abstract final class TheWeTheme {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: const Color(0xFF4D5357),
+      backgroundColor: TheWeColor.snackBar,
       elevation: 10,
       contentTextStyle: TheWeTextStyle.body.copyWith(
         color: Colors.white,
