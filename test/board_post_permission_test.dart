@@ -17,11 +17,21 @@ class _BoardTestController extends ApprovalDashboardController {
   Future<ApprovalDashboardState> build() async => initialState;
 }
 
-Dio _boardApi() {
+Dio _boardApi({List<Map<String, dynamic>>? created}) {
   final dio = Dio();
   dio.interceptors.add(
     InterceptorsWrapper(
       onRequest: (options, handler) {
+        if (options.method == 'POST' && options.path == '/board/posts') {
+          created?.add(Map<String, dynamic>.from(options.data as Map));
+          handler.resolve(
+            Response<Map<String, dynamic>>(
+              requestOptions: options,
+              data: {'id': '2'},
+            ),
+          );
+          return;
+        }
         handler.resolve(
           Response<Map<String, dynamic>>(
             requestOptions: options,
@@ -53,6 +63,7 @@ Future<void> _pumpBoard(
   WidgetTester tester, {
   required String userId,
   bool isAdmin = false,
+  List<Map<String, dynamic>>? created,
 }) async {
   // 사이드바(라우터 필요) 없이 그리도록 모바일 폭을 사용한다.
   tester.view.physicalSize = const Size(600, 900);
@@ -66,6 +77,7 @@ Future<void> _pumpBoard(
     formTemplates: const [],
     documents: const [],
     annualLeaveByYear: const {},
+    organizationDepartments: const ['교육팀', '공무부서'],
     currentUser: EmployeeAccount(
       id: userId,
       password: '',
@@ -78,7 +90,7 @@ Future<void> _pumpBoard(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        dioProvider.overrideWithValue(_boardApi()),
+        dioProvider.overrideWithValue(_boardApi(created: created)),
         approvalDashboardControllerProvider.overrideWith(
           () => _BoardTestController(state),
         ),
@@ -110,5 +122,44 @@ void main() {
 
     expect(find.widgetWithText(TextButton, '수정'), findsOneWidget);
     expect(find.widgetWithText(TextButton, '삭제'), findsOneWidget);
+  });
+
+  Future<Map<String, dynamic>> writePost(
+    WidgetTester tester, {
+    String? pick,
+  }) async {
+    final created = <Map<String, dynamic>>[];
+    await _pumpBoard(tester, userId: 'writer', created: created);
+    await tester.tap(find.text('글쓰기'));
+    await tester.pumpAndSettle();
+    if (pick != null) {
+      await tester.tap(find.byType(DropdownMenu<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(MenuItemButton, pick).last);
+      await tester.pumpAndSettle();
+    } else {
+      final dropdown = tester.widget<DropdownMenu<String>>(
+        find.byType(DropdownMenu<String>),
+      );
+      expect(dropdown.initialSelection, isNull);
+    }
+    await tester.enterText(find.widgetWithText(TextField, '제목'), '새 자료');
+    await tester.enterText(find.widgetWithText(TextField, '내용'), '내용');
+    await tester.tap(find.text('저장'));
+    await tester.pumpAndSettle();
+    return created.single;
+  }
+
+  testWidgets('게시판을 고르지 않으면 글쓴이 부서 게시판에 올린다', (tester) async {
+    final data = await writePost(tester);
+
+    expect(data['department'], '교육팀');
+    expect(data.containsKey('roomId'), isFalse);
+  });
+
+  testWidgets('전체게시판을 직접 고르면 전체에 올린다', (tester) async {
+    final data = await writePost(tester, pick: '전체게시판');
+
+    expect(data['department'], '');
   });
 }
