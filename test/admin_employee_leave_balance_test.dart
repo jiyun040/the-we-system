@@ -268,8 +268,53 @@ void main() {
     );
 
     expect(state.annualLeaveDaysFor(_account), 18);
-    expect(state.monthlyLeaveDaysFor(_account), 6);
+    // 적용 연도가 없는 저장값은 직접 입력으로 보지 않는다.
+    expect(state.monthlyLeaveDaysFor(_account), 0);
     expect(state.remainingAnnualLeaveFor(_account), 13);
+
+    final manual = _account.copyWith(
+      annualLeaveYear: DateTime.now().year,
+      monthlyLeaveYear: DateTime.now().year,
+    );
+    expect(state.annualLeaveDaysFor(manual), 20);
+    expect(state.monthlyLeaveDaysFor(manual), 6);
+    expect(state.totalAnnualLeaveFor(manual), 26);
+
+    final lastYear = _account.copyWith(
+      annualLeaveYear: DateTime.now().year - 1,
+      monthlyLeaveYear: DateTime.now().year - 1,
+    );
+    expect(state.totalAnnualLeaveFor(lastYear), 18);
+  });
+
+  testWidgets('직원 수정 화면에서 연차·월차를 직접 입력하면 잔여가 다시 계산된다', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1440, 1200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final state = signedOutApprovalState.copyWith(
+      accounts: const [_account],
+      annualLeaveByYear: const {1: 15, 5: 18},
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(body: AdminEmployeeManagement(state: state)),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('계정 수정'));
+    await tester.pumpAndSettle();
+
+    final annual = find.byKey(const ValueKey('employee-leave-field-연차 개수'));
+    final monthly = find.byKey(const ValueKey('employee-leave-field-월차 개수'));
+    final remaining = find.byKey(const ValueKey('employee-leave-field-잔여 개수'));
+    await tester.enterText(annual, '21');
+    await tester.enterText(monthly, '2.5');
+    await tester.pump();
+    expect(tester.widget<TextField>(remaining).controller?.text, '23.5');
+
+    await tester.enterText(annual, '');
+    await tester.pump();
+    expect(tester.widget<TextField>(remaining).controller?.text, '20.5');
   });
 
   testWidgets('직원 수정 화면에서 아이디와 입사일·휴가 개수를 편집한다', (tester) async {
@@ -331,8 +376,8 @@ void main() {
       find.byKey(const ValueKey('employee-leave-field-잔여 개수')),
     );
     expect(annualField.controller?.text, '18');
-    expect(annualField.readOnly, isTrue);
-    expect(monthlyField.controller?.text, '6');
+    expect(annualField.readOnly, isFalse);
+    expect(monthlyField.controller?.text, '0');
     expect(remainingField.controller?.text, '18');
     expect(remainingField.readOnly, isTrue);
 

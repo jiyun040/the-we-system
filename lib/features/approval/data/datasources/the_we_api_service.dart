@@ -609,6 +609,8 @@ EmployeeAccount _account(Map<String, dynamic> data) => EmployeeAccount(
   canChangeAdminOtp: data['canChangeAdminOtp'] == true,
   annualLeaveDays: (data['annualLeaveDays'] as num?)?.toDouble(),
   monthlyLeaveDays: (data['monthlyLeaveDays'] as num?)?.toDouble(),
+  annualLeaveYear: (data['annualLeaveYear'] as num?)?.toInt(),
+  monthlyLeaveYear: (data['monthlyLeaveYear'] as num?)?.toInt(),
   leaveBalanceAdjustment:
       (data['leaveBalanceAdjustment'] as num?)?.toDouble() ?? 0,
   retiredAt: data['retiredAt']?.toString(),

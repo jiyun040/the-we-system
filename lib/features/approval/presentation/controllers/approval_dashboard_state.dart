@@ -661,11 +661,15 @@ class ApprovalDashboardState {
     return months.clamp(0, 11) * monthlyLeavePerMonth;
   }
 
-  double annualLeaveDaysFor(EmployeeAccount account) => isUnderOneYear(account)
-      ? 0
-      : account.position.trim() == '실습'
-      ? 0
-      : (_annualLeaveDaysForServiceYear(serviceYearFor(account))).toDouble();
+  double annualLeaveDaysFor(EmployeeAccount account) {
+    if (isUnderOneYear(account) || account.position.trim() == '실습') return 0;
+    return _manualLeave(account.annualLeaveDays, account.annualLeaveYear) ??
+        _annualLeaveDaysForServiceYear(serviceYearFor(account)).toDouble();
+  }
+
+  /// 직접 입력값은 입력한 연도에만 적용
+  double? _manualLeave(double? days, int? year) =>
+      year == DateTime.now().year ? days : null;
 
   int _annualLeaveDaysForServiceYear(int serviceYear) {
     if (annualLeaveByYear.isEmpty) return 19;
@@ -679,18 +683,21 @@ class ApprovalDashboardState {
     if (account.isSystemAdministrator || account.position.trim() == '실습') {
       return 0;
     }
-    final accrued = accruedMonthlyLeaveFor(account).toDouble();
-    if (!isUnderOneYear(account)) {
-      return account.monthlyLeaveDays ?? accrued;
-    }
-    return accrued;
+    final manual = _manualLeave(
+      account.monthlyLeaveDays,
+      account.monthlyLeaveYear,
+    );
+    if (manual != null) return manual;
+    return isUnderOneYear(account)
+        ? accruedMonthlyLeaveFor(account).toDouble()
+        : 0;
   }
 
   double totalAnnualLeaveFor(EmployeeAccount? account) {
     if (account == null || account.isSystemAdministrator) return 0;
     if (account.position.trim() == '실습') return 0;
     if (isUnderOneYear(account)) return monthlyLeaveDaysFor(account);
-    return annualLeaveDaysFor(account);
+    return annualLeaveDaysFor(account) + monthlyLeaveDaysFor(account);
   }
 
   String leaveEntitlementLabelFor(EmployeeAccount? account) =>

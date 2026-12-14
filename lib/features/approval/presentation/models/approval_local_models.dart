@@ -73,6 +73,8 @@ class EmployeeAccount {
     this.canChangeAdminOtp = false,
     this.annualLeaveDays,
     this.monthlyLeaveDays,
+    this.annualLeaveYear,
+    this.monthlyLeaveYear,
     this.leaveBalanceAdjustment = 0,
     this.retiredAt,
     this.retirementReason = '',
@@ -89,6 +91,10 @@ class EmployeeAccount {
   final bool canChangeAdminOtp;
   final double? annualLeaveDays;
   final double? monthlyLeaveDays;
+
+  /// 관리자가 직접 입력한 연차·월차가 적용되는 연도. null이면 자동 계산
+  final int? annualLeaveYear;
+  final int? monthlyLeaveYear;
   final double leaveBalanceAdjustment;
   final String? retiredAt;
   final String retirementReason;
@@ -130,10 +136,14 @@ class EmployeeAccount {
     bool? canChangeAdminOtp,
     double? annualLeaveDays,
     double? monthlyLeaveDays,
+    int? annualLeaveYear,
+    int? monthlyLeaveYear,
     double? leaveBalanceAdjustment,
     String? retiredAt,
     String? retirementReason,
     bool clearRetirement = false,
+    bool clearAnnualLeave = false,
+    bool clearMonthlyLeave = false,
   }) {
     return EmployeeAccount(
       id: id ?? this.id,
@@ -145,8 +155,18 @@ class EmployeeAccount {
       hireDate: hireDate ?? this.hireDate,
       isAdmin: isAdmin ?? this.isAdmin,
       canChangeAdminOtp: canChangeAdminOtp ?? this.canChangeAdminOtp,
-      annualLeaveDays: annualLeaveDays ?? this.annualLeaveDays,
-      monthlyLeaveDays: monthlyLeaveDays ?? this.monthlyLeaveDays,
+      annualLeaveDays: clearAnnualLeave
+          ? null
+          : (annualLeaveDays ?? this.annualLeaveDays),
+      monthlyLeaveDays: clearMonthlyLeave
+          ? null
+          : (monthlyLeaveDays ?? this.monthlyLeaveDays),
+      annualLeaveYear: clearAnnualLeave
+          ? null
+          : (annualLeaveYear ?? this.annualLeaveYear),
+      monthlyLeaveYear: clearMonthlyLeave
+          ? null
+          : (monthlyLeaveYear ?? this.monthlyLeaveYear),
       leaveBalanceAdjustment:
           leaveBalanceAdjustment ?? this.leaveBalanceAdjustment,
       retiredAt: clearRetirement ? null : (retiredAt ?? this.retiredAt),

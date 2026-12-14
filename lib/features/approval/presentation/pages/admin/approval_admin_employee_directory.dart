@@ -417,10 +417,12 @@ Widget _leaveDaysField(
   String label, {
   bool readOnly = false,
   String? helperText,
+  ValueChanged<String>? onChanged,
 }) => TextField(
   key: ValueKey('employee-leave-field-$label'),
   controller: controller,
   readOnly: readOnly,
+  onChanged: onChanged,
   keyboardType: const TextInputType.numberWithOptions(decimal: true),
   decoration: InputDecoration(
     labelText: label,
@@ -494,20 +496,49 @@ void _applyAutomaticLeaveForHireDate({
   required TextEditingController annualLeave,
   required TextEditingController monthlyLeave,
   required TextEditingController remainingLeave,
+  EmployeeAccount? account,
+}) {
+  final preview =
+      account?.copyWith(hireDate: hireDate) ??
+      _automaticLeavePreview(hireDate);
+  if (preview == null || !_isCompleteHireDate(hireDate)) return;
+  annualLeave.text = _leaveNumber(state.annualLeaveDaysFor(preview));
+  monthlyLeave.text = _leaveNumber(state.monthlyLeaveDaysFor(preview));
+  _applyRemainingLeave(
+    state: state,
+    hireDate: hireDate,
+    annualLeave: annualLeave,
+    monthlyLeave: monthlyLeave,
+    remainingLeave: remainingLeave,
+    userId: account?.id,
+  );
+}
+
+/// 입력 중인 연차·월차로 잔여 개수를 다시 계산한다. 빈칸은 자동 계산값을 쓴다.
+void _applyRemainingLeave({
+  required ApprovalDashboardState state,
+  required String hireDate,
+  required TextEditingController annualLeave,
+  required TextEditingController monthlyLeave,
+  required TextEditingController remainingLeave,
   String? userId,
 }) {
-  final preview = _automaticLeavePreview(hireDate);
-  if (preview == null) return;
-  final annual = state.annualLeaveDaysFor(preview);
-  final monthly = state.isUnderOneYear(preview)
-      ? state.monthlyLeaveDaysFor(preview)
-      : 0.0;
-  final entitlement = state.totalAnnualLeaveFor(preview);
+  final base = _automaticLeavePreview(hireDate);
+  if (base == null) return;
+  final year = DateTime.now().year;
+  final annual = double.tryParse(annualLeave.text.trim());
+  final monthly = double.tryParse(monthlyLeave.text.trim());
+  final preview = base.copyWith(
+    annualLeaveDays: annual,
+    annualLeaveYear: annual == null ? null : year,
+    monthlyLeaveDays: monthly,
+    monthlyLeaveYear: monthly == null ? null : year,
+  );
   final used = userId == null ? 0.0 : state.usedAnnualLeaveFor(userId);
   final pending = userId == null ? 0.0 : state.pendingAnnualLeaveFor(userId);
-  final remaining = (entitlement - used - pending).clamp(0.0, 365.0).toDouble();
-  annualLeave.text = _leaveNumber(annual);
-  monthlyLeave.text = _leaveNumber(monthly);
+  final remaining = (state.totalAnnualLeaveFor(preview) - used - pending)
+      .clamp(0.0, 365.0)
+      .toDouble();
   remainingLeave.text = _leaveNumber(remaining);
 }
 

@@ -50,17 +50,21 @@ extension ApprovalDashboardEmployeeActions on ApprovalDashboardController {
     if (DateTime.tryParse(normalizedHireDate) == null) {
       return '입사일을 YYYY-MM-DD 형식으로 입력해 주세요.';
     }
-    final annualDays = annualLeaveDays == null
-        ? account.annualLeaveDays
-        : double.tryParse(annualLeaveDays.trim());
-    final monthlyDays = monthlyLeaveDays == null
-        ? account.monthlyLeaveDays
-        : double.tryParse(monthlyLeaveDays.trim());
+    // null은 변경 없음, 빈 문자열은 자동 계산으로
+    final clearAnnual = annualLeaveDays?.trim().isEmpty == true;
+    final clearMonthly = monthlyLeaveDays?.trim().isEmpty == true;
+    final annualDays = double.tryParse(annualLeaveDays?.trim() ?? '');
+    final monthlyDays = double.tryParse(monthlyLeaveDays?.trim() ?? '');
+    final leaveYear = DateTime.now().year;
     final remainingDays = remainingLeaveDays == null
         ? null
         : double.tryParse(remainingLeaveDays.trim());
-    if ((annualLeaveDays != null && !_validLeaveDays(annualDays)) ||
-        (monthlyLeaveDays != null && !_validLeaveDays(monthlyDays)) ||
+    if ((annualLeaveDays != null &&
+            !clearAnnual &&
+            !_validLeaveDays(annualDays)) ||
+        (monthlyLeaveDays != null &&
+            !clearMonthly &&
+            !_validLeaveDays(monthlyDays)) ||
         (remainingLeaveDays != null && !_validLeaveDays(remainingDays))) {
       return '연차, 월차, 잔여 개수는 0일 이상 365일 이하로 입력해 주세요.';
     }
@@ -68,6 +72,10 @@ extension ApprovalDashboardEmployeeActions on ApprovalDashboardController {
       hireDate: normalizedHireDate,
       annualLeaveDays: annualDays,
       monthlyLeaveDays: monthlyDays,
+      annualLeaveYear: annualDays == null ? null : leaveYear,
+      monthlyLeaveYear: monthlyDays == null ? null : leaveYear,
+      clearAnnualLeave: clearAnnual,
+      clearMonthlyLeave: clearMonthly,
     );
     final adjustment = remainingDays == null
         ? account.leaveBalanceAdjustment
@@ -87,8 +95,12 @@ extension ApprovalDashboardEmployeeActions on ApprovalDashboardController {
           hireDate: normalizedHireDate,
           password: password?.trim().isEmpty == true ? null : password?.trim(),
           isAdmin: account.isAdmin,
-          annualLeaveDays: annualDays,
-          monthlyLeaveDays: monthlyDays,
+          annualLeaveDays: preview.annualLeaveDays,
+          monthlyLeaveDays: preview.monthlyLeaveDays,
+          annualLeaveYear: preview.annualLeaveYear,
+          monthlyLeaveYear: preview.monthlyLeaveYear,
+          clearAnnualLeave: clearAnnual,
+          clearMonthlyLeave: clearMonthly,
           leaveBalanceAdjustment: adjustment,
         );
       }).toList();
@@ -207,8 +219,14 @@ extension ApprovalDashboardEmployeeActions on ApprovalDashboardController {
         if (password?.trim().isNotEmpty == true) 'password': password!.trim(),
         'leaveBalanceAdjustment': adjustment,
       };
-      if (annualDays != null) payload['annualLeaveDays'] = annualDays;
-      if (monthlyDays != null) payload['monthlyLeaveDays'] = monthlyDays;
+      if (annualLeaveDays != null) {
+        payload['annualLeaveDays'] = annualDays;
+        payload['annualLeaveYear'] = annualDays == null ? null : leaveYear;
+      }
+      if (monthlyLeaveDays != null) {
+        payload['monthlyLeaveDays'] = monthlyDays;
+        payload['monthlyLeaveYear'] = monthlyDays == null ? null : leaveYear;
+      }
       return api.updateEmployee(userId, payload);
     });
     return null;
@@ -325,8 +343,8 @@ extension ApprovalDashboardEmployeeActions on ApprovalDashboardController {
     required String position,
     required String hireDate,
     required bool isAdmin,
-    required String annualLeaveDays,
-    required String monthlyLeaveDays,
+    String? annualLeaveDays,
+    String? monthlyLeaveDays,
     required String remainingLeaveDays,
   }) {
     final current = currentDashboardState;
@@ -349,15 +367,17 @@ extension ApprovalDashboardEmployeeActions on ApprovalDashboardController {
     if (!isIntern && DateTime.tryParse(hireDate.trim()) == null) {
       return '입사일을 YYYY-MM-DD 형식으로 입력해 주세요.';
     }
-    final annualDays = isIntern ? 0.0 : double.tryParse(annualLeaveDays.trim());
-    final monthlyDays = isIntern
-        ? 0.0
-        : double.tryParse(monthlyLeaveDays.trim());
+    // 직접 입력하지 않은 항목은 비워 자동 계산
+    final annualText = isIntern ? '' : (annualLeaveDays?.trim() ?? '');
+    final monthlyText = isIntern ? '' : (monthlyLeaveDays?.trim() ?? '');
+    final annualDays = double.tryParse(annualText);
+    final monthlyDays = double.tryParse(monthlyText);
+    final leaveYear = DateTime.now().year;
     final remainingDays = isIntern
         ? 0.0
         : double.tryParse(remainingLeaveDays.trim());
-    if (!_validLeaveDays(annualDays) ||
-        !_validLeaveDays(monthlyDays) ||
+    if ((annualText.isNotEmpty && !_validLeaveDays(annualDays)) ||
+        (monthlyText.isNotEmpty && !_validLeaveDays(monthlyDays)) ||
         !_validLeaveDays(remainingDays)) {
       return '연차, 월차, 잔여 개수는 0일 이상 365일 이하로 입력해 주세요.';
     }
@@ -372,6 +392,8 @@ extension ApprovalDashboardEmployeeActions on ApprovalDashboardController {
       isAdmin: false,
       annualLeaveDays: annualDays,
       monthlyLeaveDays: monthlyDays,
+      annualLeaveYear: annualDays == null ? null : leaveYear,
+      monthlyLeaveYear: monthlyDays == null ? null : leaveYear,
     );
     final adjustment = remainingDays! - current.totalAnnualLeaveFor(preview);
     final account = preview.copyWith(leaveBalanceAdjustment: adjustment);
@@ -390,6 +412,8 @@ extension ApprovalDashboardEmployeeActions on ApprovalDashboardController {
         'hireDate': isIntern ? '' : hireDate.trim(),
         'annualLeaveDays': annualDays,
         'monthlyLeaveDays': monthlyDays,
+        'annualLeaveYear': preview.annualLeaveYear,
+        'monthlyLeaveYear': preview.monthlyLeaveYear,
         'leaveBalanceAdjustment': adjustment,
       }),
     );

@@ -66,6 +66,8 @@ class AdminEmployeeManagement extends ConsumerWidget {
     final remainingLeave = TextEditingController(text: '0');
     var error = '';
     var showPassword = false;
+    var annualEdited = false;
+    var monthlyEdited = false;
 
     await showDialog<void>(
       context: context,
@@ -133,6 +135,8 @@ class AdminEmployeeManagement extends ConsumerWidget {
                       keyboardType: TextInputType.number,
                       inputFormatters: const [_HireDateInputFormatter()],
                       onChanged: (_) {
+                        annualEdited = false;
+                        monthlyEdited = false;
                         _applyAutomaticLeaveForHireDate(
                           state: state,
                           hireDate: hireDate.text,
@@ -156,18 +160,41 @@ class AdminEmployeeManagement extends ConsumerWidget {
                       _leaveDaysField(
                         annualLeave,
                         '연차 개수',
-                        readOnly: true,
-                        helperText: '입사일과 근속연수별 연차 설정에 따라 자동 입력됩니다.',
+                        helperText: '직접 입력하면 올해만 적용됩니다. 비우면 자동 계산합니다.',
+                        onChanged: (_) {
+                          annualEdited = true;
+                          _applyRemainingLeave(
+                            state: state,
+                            hireDate: hireDate.text,
+                            annualLeave: annualLeave,
+                            monthlyLeave: monthlyLeave,
+                            remainingLeave: remainingLeave,
+                          );
+                        },
                       ),
                     ],
                     const SizedBox(height: 10),
-                    _leaveDaysField(monthlyLeave, '월차 개수'),
+                    _leaveDaysField(
+                      monthlyLeave,
+                      '월차 개수',
+                      helperText: '직접 입력하면 올해만 적용됩니다. 비우면 자동 계산합니다.',
+                      onChanged: (_) {
+                        monthlyEdited = true;
+                        _applyRemainingLeave(
+                          state: state,
+                          hireDate: hireDate.text,
+                          annualLeave: annualLeave,
+                          monthlyLeave: monthlyLeave,
+                          remainingLeave: remainingLeave,
+                        );
+                      },
+                    ),
                     const SizedBox(height: 10),
                     _leaveDaysField(
                       remainingLeave,
                       '잔여 개수',
                       readOnly: true,
-                      helperText: '자동 연차에서 사용·승인대기 수량을 차감해 계산됩니다.',
+                      helperText: '연차·월차에서 사용·승인대기 수량을 차감해 계산됩니다.',
                     ),
                   ],
                   if (error.isNotEmpty)
@@ -204,12 +231,8 @@ class AdminEmployeeManagement extends ConsumerWidget {
                           ? ''
                           : hireDate.text,
                       isAdmin: false,
-                      annualLeaveDays: position.text.trim() == '실습'
-                          ? '0'
-                          : annualLeave.text,
-                      monthlyLeaveDays: position.text.trim() == '실습'
-                          ? '0'
-                          : monthlyLeave.text,
+                      annualLeaveDays: annualEdited ? annualLeave.text : null,
+                      monthlyLeaveDays: monthlyEdited ? monthlyLeave.text : null,
                       remainingLeaveDays: position.text.trim() == '실습'
                           ? '0'
                           : remainingLeave.text,
@@ -455,6 +478,8 @@ class AdminEmployeeManagement extends ConsumerWidget {
     final password = TextEditingController();
     var error = '';
     var showPassword = false;
+    var annualEdited = false;
+    var monthlyEdited = false;
     await showDialog<void>(
       context: context,
       builder: (context) => StatefulBuilder(
@@ -502,13 +527,15 @@ class AdminEmployeeManagement extends ConsumerWidget {
                     keyboardType: TextInputType.number,
                     inputFormatters: const [_HireDateInputFormatter()],
                     onChanged: (_) {
+                      annualEdited = false;
+                      monthlyEdited = false;
                       _applyAutomaticLeaveForHireDate(
                         state: state,
                         hireDate: hireDate.text,
                         annualLeave: annualLeave,
                         monthlyLeave: monthlyLeave,
                         remainingLeave: remainingLeave,
-                        userId: account.id,
+                        account: account,
                       );
                       setDialogState(() {});
                     },
@@ -523,18 +550,43 @@ class AdminEmployeeManagement extends ConsumerWidget {
                     _leaveDaysField(
                       annualLeave,
                       '연차 개수',
-                      readOnly: true,
-                      helperText: '입사일과 근속연수별 연차 설정에 따라 자동 입력됩니다.',
+                      helperText: '직접 입력하면 올해만 적용됩니다. 비우면 자동 계산합니다.',
+                      onChanged: (_) {
+                        annualEdited = true;
+                        _applyRemainingLeave(
+                          state: state,
+                          hireDate: hireDate.text,
+                          annualLeave: annualLeave,
+                          monthlyLeave: monthlyLeave,
+                          remainingLeave: remainingLeave,
+                          userId: account.id,
+                        );
+                      },
                     ),
                   ],
                   const SizedBox(height: 10),
-                  _leaveDaysField(monthlyLeave, '월차 개수'),
+                  _leaveDaysField(
+                    monthlyLeave,
+                    '월차 개수',
+                    helperText: '직접 입력하면 올해만 적용됩니다. 비우면 자동 계산합니다.',
+                    onChanged: (_) {
+                        monthlyEdited = true;
+                        _applyRemainingLeave(
+                          state: state,
+                          hireDate: hireDate.text,
+                          annualLeave: annualLeave,
+                          monthlyLeave: monthlyLeave,
+                          remainingLeave: remainingLeave,
+                          userId: account.id,
+                        );
+                      },
+                  ),
                   const SizedBox(height: 10),
                   _leaveDaysField(
                     remainingLeave,
                     '잔여 개수',
                     readOnly: true,
-                    helperText: '자동 연차에서 사용·승인대기 수량을 차감해 계산됩니다.',
+                    helperText: '연차·월차에서 사용·승인대기 수량을 차감해 계산됩니다.',
                   ),
                   const SizedBox(height: 10),
                   TextField(
@@ -607,8 +659,8 @@ class AdminEmployeeManagement extends ConsumerWidget {
                       hireDate: hireDate.text,
                       password: password.text,
                       isAdmin: account.isAdmin,
-                      annualLeaveDays: annualLeave.text,
-                      monthlyLeaveDays: monthlyLeave.text,
+                      annualLeaveDays: annualEdited ? annualLeave.text : null,
+                      monthlyLeaveDays: monthlyEdited ? monthlyLeave.text : null,
                       remainingLeaveDays: remainingLeave.text,
                     );
                 if (message != null) {
