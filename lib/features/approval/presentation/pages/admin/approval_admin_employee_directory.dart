@@ -503,39 +503,49 @@ void _applyAutomaticLeaveForHireDate({
       _automaticLeavePreview(hireDate);
   if (preview == null || !_isCompleteHireDate(hireDate)) return;
   annualLeave.text = _leaveNumber(state.annualLeaveDaysFor(preview));
-  monthlyLeave.text = _leaveNumber(state.monthlyLeaveDaysFor(preview));
+  final countsMonthly =
+      state.isUnderOneYear(preview) ||
+      preview.monthlyLeaveYear == DateTime.now().year;
+  monthlyLeave.text = _leaveNumber(
+    countsMonthly ? state.monthlyLeaveDaysFor(preview) : 0,
+  );
   _applyRemainingLeave(
     state: state,
     hireDate: hireDate,
-    annualLeave: annualLeave,
-    monthlyLeave: monthlyLeave,
     remainingLeave: remainingLeave,
-    userId: account?.id,
+    account: account,
   );
 }
 
-/// 입력 중인 연차·월차로 잔여 개수를 다시 계산한다. 빈칸은 자동 계산값을 쓴다.
+/// 잔여 개수를 다시 계산한다. null은 직접 입력하지 않은 항목, 빈칸은 자동 계산이다.
 void _applyRemainingLeave({
   required ApprovalDashboardState state,
   required String hireDate,
-  required TextEditingController annualLeave,
-  required TextEditingController monthlyLeave,
   required TextEditingController remainingLeave,
-  String? userId,
+  String? annualText,
+  String? monthlyText,
+  EmployeeAccount? account,
 }) {
-  final base = _automaticLeavePreview(hireDate);
+  if (!_isCompleteHireDate(hireDate)) return;
+  final base =
+      account?.copyWith(hireDate: hireDate) ??
+      _automaticLeavePreview(hireDate);
   if (base == null) return;
   final year = DateTime.now().year;
-  final annual = double.tryParse(annualLeave.text.trim());
-  final monthly = double.tryParse(monthlyLeave.text.trim());
+  final annual = double.tryParse(annualText?.trim() ?? '');
+  final monthly = double.tryParse(monthlyText?.trim() ?? '');
   final preview = base.copyWith(
     annualLeaveDays: annual,
     annualLeaveYear: annual == null ? null : year,
     monthlyLeaveDays: monthly,
     monthlyLeaveYear: monthly == null ? null : year,
+    clearAnnualLeave: annualText != null && annual == null,
+    clearMonthlyLeave: monthlyText != null && monthly == null,
   );
-  final used = userId == null ? 0.0 : state.usedAnnualLeaveFor(userId);
-  final pending = userId == null ? 0.0 : state.pendingAnnualLeaveFor(userId);
+  final used = account == null ? 0.0 : state.usedAnnualLeaveFor(account.id);
+  final pending = account == null
+      ? 0.0
+      : state.pendingAnnualLeaveFor(account.id);
   final remaining = (state.totalAnnualLeaveFor(preview) - used - pending)
       .clamp(0.0, 365.0)
       .toDouble();

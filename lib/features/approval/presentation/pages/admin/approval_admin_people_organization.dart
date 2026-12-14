@@ -166,8 +166,8 @@ class AdminEmployeeManagement extends ConsumerWidget {
                           _applyRemainingLeave(
                             state: state,
                             hireDate: hireDate.text,
-                            annualLeave: annualLeave,
-                            monthlyLeave: monthlyLeave,
+                            annualText: annualEdited ? annualLeave.text : null,
+                            monthlyText: monthlyEdited ? monthlyLeave.text : null,
                             remainingLeave: remainingLeave,
                           );
                         },
@@ -183,8 +183,8 @@ class AdminEmployeeManagement extends ConsumerWidget {
                         _applyRemainingLeave(
                           state: state,
                           hireDate: hireDate.text,
-                          annualLeave: annualLeave,
-                          monthlyLeave: monthlyLeave,
+                          annualText: annualEdited ? annualLeave.text : null,
+                          monthlyText: monthlyEdited ? monthlyLeave.text : null,
                           remainingLeave: remainingLeave,
                         );
                       },
@@ -556,10 +556,10 @@ class AdminEmployeeManagement extends ConsumerWidget {
                         _applyRemainingLeave(
                           state: state,
                           hireDate: hireDate.text,
-                          annualLeave: annualLeave,
-                          monthlyLeave: monthlyLeave,
+                          annualText: annualEdited ? annualLeave.text : null,
+                          monthlyText: monthlyEdited ? monthlyLeave.text : null,
                           remainingLeave: remainingLeave,
-                          userId: account.id,
+                          account: account,
                         );
                       },
                     ),
@@ -574,10 +574,10 @@ class AdminEmployeeManagement extends ConsumerWidget {
                         _applyRemainingLeave(
                           state: state,
                           hireDate: hireDate.text,
-                          annualLeave: annualLeave,
-                          monthlyLeave: monthlyLeave,
+                          annualText: annualEdited ? annualLeave.text : null,
+                          monthlyText: monthlyEdited ? monthlyLeave.text : null,
                           remainingLeave: remainingLeave,
-                          userId: account.id,
+                          account: account,
                         );
                       },
                   ),

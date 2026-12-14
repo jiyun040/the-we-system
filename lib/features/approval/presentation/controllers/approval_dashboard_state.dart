@@ -683,21 +683,17 @@ class ApprovalDashboardState {
     if (account.isSystemAdministrator || account.position.trim() == '실습') {
       return 0;
     }
-    final manual = _manualLeave(
-      account.monthlyLeaveDays,
-      account.monthlyLeaveYear,
-    );
-    if (manual != null) return manual;
-    return isUnderOneYear(account)
-        ? accruedMonthlyLeaveFor(account).toDouble()
-        : 0;
+    return _manualLeave(account.monthlyLeaveDays, account.monthlyLeaveYear) ??
+        accruedMonthlyLeaveFor(account).toDouble();
   }
 
   double totalAnnualLeaveFor(EmployeeAccount? account) {
     if (account == null || account.isSystemAdministrator) return 0;
     if (account.position.trim() == '실습') return 0;
     if (isUnderOneYear(account)) return monthlyLeaveDaysFor(account);
-    return annualLeaveDaysFor(account) + monthlyLeaveDaysFor(account);
+    // 1년 이상 직원의 월차는 직접 입력한 값만 총 휴가에 더한다.
+    return annualLeaveDaysFor(account) +
+        (_manualLeave(account.monthlyLeaveDays, account.monthlyLeaveYear) ?? 0);
   }
 
   String leaveEntitlementLabelFor(EmployeeAccount? account) =>

@@ -269,7 +269,7 @@ void main() {
 
     expect(state.annualLeaveDaysFor(_account), 18);
     // 적용 연도가 없는 저장값은 직접 입력으로 보지 않는다.
-    expect(state.monthlyLeaveDaysFor(_account), 0);
+    expect(state.monthlyLeaveDaysFor(_account), DateTime.now().month - 1);
     expect(state.remainingAnnualLeaveFor(_account), 13);
 
     final manual = _account.copyWith(
@@ -377,7 +377,7 @@ void main() {
     );
     expect(annualField.controller?.text, '18');
     expect(annualField.readOnly, isFalse);
-    expect(monthlyField.controller?.text, '0');
+    expect(monthlyField.controller?.text, '${DateTime.now().month - 1}');
     expect(remainingField.controller?.text, '18');
     expect(remainingField.readOnly, isTrue);
 
