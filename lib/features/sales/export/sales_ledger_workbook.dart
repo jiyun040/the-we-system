@@ -163,7 +163,7 @@ XmlDocument _buildLedgerSheet(
       item.installment,
       item.status,
       salesNote(item),
-      item.category,
+      salesCategoryLabel(item.category),
     ];
     for (var c = 0; c < 14; c++) {
       final address = '${String.fromCharCode(65 + c)}$r';
@@ -274,19 +274,23 @@ XmlDocument _buildLedgerSheet(
 
   title(categoryTitle, '${month.month}월 본부, 가맹점 집계표');
   header(categoryTitle + 1, '가맹점상호', '기기', '금액');
-  for (final (offset, category, label) in [(2, '본사', '본부'), (3, '가맹', '가맹점')]) {
+  for (final (offset, category, label) in [(2, '본사', '본부'), (3, '가맹', '부경')]) {
     final row = categoryTitle + offset;
     final selected = items.where((item) => item.category == category).toList();
     book.set('P$row', label);
     book.set(
       'Q$row',
       selected.length,
-      formula: items.isEmpty ? null : 'COUNTIF(N2:N$end,"$category")',
+      formula: items.isEmpty
+          ? null
+          : 'COUNTIF(N2:N$end,"${salesCategoryLabel(category)}")',
     );
     book.set(
       'R$row',
       selected.fold<int>(0, (sum, item) => sum + item.supplyAmount),
-      formula: items.isEmpty ? null : 'SUMIF(N2:N$end,"$category",J2:J$end)',
+      formula: items.isEmpty
+          ? null
+          : 'SUMIF(N2:N$end,"${salesCategoryLabel(category)}",J2:J$end)',
     );
   }
   final categorized = items
@@ -308,8 +312,9 @@ XmlDocument _buildLedgerSheet(
     book.color(address, fill, textColor: text);
   }
 
-  void progressTable(int titleRow, String category, String label) {
-    title(titleRow, '${month.month}월 $label 진행상황');
+  void progressTable(int titleRow, String category, String heading) {
+    final label = category == '가맹' ? salesCategoryLabel(category) : heading;
+    title(titleRow, '${month.month}월 $heading 진행상황');
     for (var i = 0; i < statuses.length; i++) {
       final row = titleRow + 1 + i;
       final status = statuses[i];
@@ -322,7 +327,7 @@ XmlDocument _buildLedgerSheet(
             .length,
         formula: items.isEmpty
             ? null
-            : 'COUNTIFS(N2:N$end,"$category",L2:L$end,Q$row)',
+            : 'COUNTIFS(N2:N$end,"${salesCategoryLabel(category)}",L2:L$end,Q$row)',
       );
       statusColor('Q$row', status);
     }

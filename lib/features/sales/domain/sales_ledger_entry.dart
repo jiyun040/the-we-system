@@ -1,3 +1,7 @@
+/// 저장값 '가맹'은 매출관리대장에서 '부경'으로 표기함
+String salesCategoryLabel(String category) =>
+    category == '가맹' ? '부경' : category;
+
 class SalesLedgerEntry {
   const SalesLedgerEntry({
     required this.id,

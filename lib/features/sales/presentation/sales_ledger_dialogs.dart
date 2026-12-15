@@ -215,7 +215,7 @@ class LedgerEditDialogState extends State<LedgerEditDialog> {
                   TheWeDropdown<String>(
                     value: category.isEmpty ? null : category,
                     items: const ['본사', '가맹'],
-                    labelBuilder: (value) => value,
+                    labelBuilder: salesCategoryLabel,
                     hintText: '선택',
                     width: double.infinity,
                     onChanged: (value) =>

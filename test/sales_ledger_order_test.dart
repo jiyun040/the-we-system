@@ -120,4 +120,36 @@ void main() {
       ['가 현장:1호기:진행', '가 현장:2호기:신규', '가 현장:3호기:신규', '나 현장:1호기:신규'],
     );
   });
+
+  SalesLedgerEntry monthly(String name, String start, {String status = '진행'}) =>
+      SalesLedgerEntry.fromJson({
+        'id': '$name-$start',
+        'projectName': name,
+        'month': '2026-11',
+        'contractStartDate': start,
+        'startDate': start,
+        'status': status,
+        'category': '본사',
+        'elevator': '1호기',
+      });
+
+  test('이번 달 생긴 현장은 종료되어도 아래 자리를 유지하고 ㈜는 주 위치에 둔다', () {
+    final result = [
+      monthly('가 신규종료', '2026-11-05', status: '종료'),
+      monthly('하 현장', '2026-10-01'),
+      monthly('㈜한미 공장', '2026-10-01'),
+      monthly('정수 공장', '2026-10-01'),
+      monthly('지하 현장', '2026-10-01'),
+      monthly('나 신규', '2026-11-02', status: '신규'),
+    ];
+    sortLedgerEntries(result);
+    expect(result.map((item) => item.projectName), [
+      '정수 공장',
+      '㈜한미 공장',
+      '지하 현장',
+      '하 현장',
+      '나 신규',
+      '가 신규종료',
+    ]);
+  });
 }

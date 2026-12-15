@@ -121,7 +121,7 @@ class _LedgerTableState extends State<_LedgerTable> {
     _cell('${item.installment}회차', maxLines: 1),
     _StatusPill(status: item.status),
     _cell(item.note, left: true),
-    _cell(item.category.isEmpty ? '-' : item.category),
+    _cell(item.category.isEmpty ? '-' : salesCategoryLabel(item.category)),
   ];
 
   Widget _dateCell(SalesLedgerEntry item, String kind, DateTime? value) {
