@@ -27,14 +27,17 @@ class _StatementDialogState extends State<_StatementDialog> {
           _StatementNoteOptionsDialog(initial: statement.noteOptions),
     );
     if (selected == null) return;
-    setState(
-      () => statement = SalesStatement(
-        projectName: statement.projectName,
-        items: statement.items,
-        noteOptions: selected,
-        billingType: statement.billingType,
-      ),
+    setState(() => statement = statement.copyWith(noteOptions: selected));
+  }
+
+  Future<void> _editRecipient() async {
+    final recipient = await showDialog<String>(
+      context: context,
+      builder: (_) =>
+          _StatementRecipientDialog(initial: statement.recipientName),
     );
+    if (recipient == null) return;
+    setState(() => statement = statement.copyWith(recipient: recipient));
   }
 
   @override
@@ -61,12 +64,7 @@ class _StatementDialogState extends State<_StatementDialog> {
                 labelBuilder: (value) => value,
                 labelText: '청구 방식',
                 onChanged: (value) => setState(
-                  () => statement = SalesStatement(
-                    projectName: statement.projectName,
-                    items: statement.items,
-                    noteOptions: statement.noteOptions,
-                    billingType: value ?? statement.billingType,
-                  ),
+                  () => statement = statement.copyWith(billingType: value),
                 ),
               ),
             ),
@@ -90,6 +88,11 @@ class _StatementDialogState extends State<_StatementDialog> {
           spacing: 8,
           children: [
             OutlinedButton.icon(
+              onPressed: _editRecipient,
+              icon: const Icon(Icons.business_outlined),
+              label: const Text('수신 수정'),
+            ),
+            OutlinedButton.icon(
               onPressed: () => _downloadStatementExcel(context, statement),
               icon: const Icon(Icons.table_view_outlined),
               label: const Text('엑셀 다운로드'),
@@ -101,6 +104,55 @@ class _StatementDialogState extends State<_StatementDialog> {
               label: const Text('PDF 다운로드'),
             ),
           ],
+        ),
+      ],
+    ),
+  );
+}
+
+class _StatementRecipientDialog extends StatefulWidget {
+  const _StatementRecipientDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_StatementRecipientDialog> createState() =>
+      _StatementRecipientDialogState();
+}
+
+class _StatementRecipientDialogState extends State<_StatementRecipientDialog> {
+  late final controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.pop(context, controller.text.trim());
+
+  @override
+  Widget build(BuildContext context) => TheWeModalSurface(
+    width: 520,
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TheWeModalHeader(title: '수신 수정', onClose: () => Navigator.pop(context)),
+        const SizedBox(height: 12),
+        CustomTextFormField(
+          controller: controller,
+          autofocus: true,
+          maxLines: 1,
+          textInputAction: TextInputAction.done,
+          onFieldSubmitted: (_) => _submit(),
+          decoration: const InputDecoration(hintText: '수신처 이름'),
+        ),
+        const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerRight,
+          child: FilledButton(onPressed: _submit, child: const Text('확인')),
         ),
       ],
     ),

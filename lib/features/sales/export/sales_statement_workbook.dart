@@ -38,8 +38,7 @@ Uint8List buildStatementTemplate(
   final overall = rows.fold<int>(0, (s, row) => s + row.amount + row.vat);
   for (var page = 0; page < pageCount; page++) {
     book.sheet = original.copy();
-    final first = statement.items.firstOrNull;
-    book.set('B4', first?.invoiceIssuerName ?? '');
+    book.set('B4', statement.recipientName);
     book.set('B6', statement.projectName);
     book.set('E9', _excelDate(issued));
     book.set(

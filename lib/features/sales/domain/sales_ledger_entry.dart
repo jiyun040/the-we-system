@@ -274,9 +274,28 @@ class SalesStatement {
     required this.items,
     this.noteOptions = const {},
     this.billingType = '일대',
+    this.recipient,
   });
   final String projectName;
   final List<SalesLedgerEntry> items;
   final Set<String> noteOptions;
   final String billingType;
+
+  /// 직접 수정한 수신처. 없으면 계산서 발행처 이름을 쓴다.
+  final String? recipient;
+
+  String get recipientName =>
+      recipient ?? items.firstOrNull?.invoiceIssuerName ?? '';
+
+  SalesStatement copyWith({
+    Set<String>? noteOptions,
+    String? billingType,
+    String? recipient,
+  }) => SalesStatement(
+    projectName: projectName,
+    items: items,
+    noteOptions: noteOptions ?? this.noteOptions,
+    billingType: billingType ?? this.billingType,
+    recipient: recipient ?? this.recipient,
+  );
 }

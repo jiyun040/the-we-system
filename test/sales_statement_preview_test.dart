@@ -117,6 +117,25 @@ void main() {
     expect(statementPageImages.last.asset, contains('seal'));
   });
 
+  test('edited recipient replaces only the 수신 value', () {
+    final statement = SalesStatement(
+      projectName: '현장',
+      items: [
+        SalesLedgerEntry.fromJson({'partner': '테스트건설'}),
+      ],
+    );
+    List<String> texts(SalesStatement value) => statementPageText(
+      value,
+      0,
+      DateTime(2026, 12, 15),
+    ).map((text) => text.text).toList();
+    expect(texts(statement), contains('테스트건설'));
+    final edited = texts(statement.copyWith(recipient: '테스트건설 주식회사'));
+    expect(edited, contains('테스트건설 주식회사'));
+    expect(edited, isNot(contains('테스트건설')));
+    expect(edited, contains('우리기술㈜'));
+  });
+
   testWidgets('mobile statement fits one page and supports pinch zoom', (
     tester,
   ) async {

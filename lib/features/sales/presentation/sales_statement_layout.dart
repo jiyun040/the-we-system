@@ -52,7 +52,6 @@ List<StatementText> statementPageText(
   DateTime issued,
 ) {
   final output = <StatementText>[];
-  final first = statement.items.firstOrNull;
   final money = NumberFormat('#,##0');
   final rows = _rows(statement);
   final all = rows.fold<int>(0, (s, row) => s + row.amount + row.vat);
@@ -89,7 +88,7 @@ List<StatementText> statementPageText(
     ..._label('발신', _fieldLines[1]),
     ..._label('현장명', _fieldLines[2]),
     ..._label('결제일', _fieldLines[3]),
-    field(first?.invoiceIssuerName ?? '', _fieldLines[0]),
+    field(statement.recipientName, _fieldLines[0]),
     field('우리기술㈜', _fieldLines[1]),
     field(statement.projectName, _fieldLines[2], size: 9.2),
     field('계산서 발행 후 익익월 말 일 이내', _fieldLines[3], size: 9.2),
