@@ -7,6 +7,7 @@ const statementShortMonthNote =
     '※ 당 현장은 1개월 미만 현장으로 1개월 임대료 초과되어 1개월분으로 계산하였습니다.';
 const _defaultStatementSupplyAmount = 3000000;
 const _dailyRentalAmount = 160000;
+const _monthlyDailyAmount = 100000;
 const _travelDailyAmount = 250000;
 const _travelDays = 2;
 
@@ -27,6 +28,13 @@ int statementSupplyAmount(SalesLedgerEntry item, {String billingType = '일대'}
   if (_billsTravel(item, billingType)) return days! * _dailyRentalAmount;
   if (billingType == '일대' && days != null && days < 30) {
     return _defaultStatementSupplyAmount;
+  }
+  // 월대 2회차 이상이면서 1개월 미만이면 하루 10만원(300만원 ÷ 30일)으로 청구
+  if (billingType == '월대' &&
+      item.installment >= 2 &&
+      days != null &&
+      days < 30) {
+    return days * _monthlyDailyAmount;
   }
   return item.supplyAmount > 0
       ? item.supplyAmount

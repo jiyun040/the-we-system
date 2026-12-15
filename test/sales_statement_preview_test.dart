@@ -109,6 +109,24 @@ void main() {
     expect(monthly.where((value) => value.contains('출장비')), isEmpty);
   });
 
+  test('monthly billing from the 2nd installment charges 100,000 per day', () {
+    SalesLedgerEntry entry(int installment) => SalesLedgerEntry.fromJson({
+      'startDate': '2026-12-01',
+      'endDate': '2026-12-12',
+      'elevator': '1호기',
+      'installment': installment,
+    });
+    List<String> texts(SalesLedgerEntry item) => statementPageText(
+      SalesStatement(projectName: '현장', items: [item], billingType: '월대'),
+      0,
+      DateTime(2026, 12, 15),
+    ).map((value) => value.text).toList();
+
+    expect(texts(entry(2)), containsAllInOrder(['1,200,000', '120,000']));
+    expect(texts(entry(2)), isNot(contains('3,000,000')));
+    expect(texts(entry(1)), contains('3,000,000'));
+  });
+
   test('statement footer block reaches the bottom margin of the page', () {
     final bottom = statementPageShapes()
         .map((shape) => shape.y + shape.height)
