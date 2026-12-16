@@ -36,9 +36,9 @@ int statementSupplyAmount(SalesLedgerEntry item, {String billingType = '일대'}
       days < 30) {
     return days * _monthlyDailyAmount;
   }
-  return item.supplyAmount > 0
-      ? item.supplyAmount
-      : _defaultStatementSupplyAmount;
+  // 원장 공급가는 네고를 뺀 금액이라, 네고 행에서 다시 빼지 않도록 더해서 표시
+  final gross = item.supplyAmount + item.adjustmentAmount;
+  return gross > 0 ? gross : _defaultStatementSupplyAmount;
 }
 
 enum StatementRowKind { supply, travel, negotiation }

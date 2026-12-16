@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:the_we_system/features/sales/domain/sales_statement_notes.dart';
 import 'package:the_we_system/features/sales/domain/sales_ledger_entry.dart';
 import 'package:the_we_system/features/sales/presentation/sales_statement_preview.dart';
 
@@ -125,6 +126,19 @@ void main() {
     expect(texts(entry(2)), containsAllInOrder(['1,200,000', '120,000']));
     expect(texts(entry(2)), isNot(contains('3,000,000')));
     expect(texts(entry(1)), contains('3,000,000'));
+  });
+
+  test('negotiation is deducted once from the ledger supply amount', () {
+    // 원장 저장값: 공급가 3,000,000에서 네고 200,000을 뺀 2,800,000
+    final item = SalesLedgerEntry.fromJson({
+      'startDate': '2026-12-01',
+      'endDate': '2026-12-31',
+      'supplyAmount': 2800000,
+      'adjustmentAmount': 200000,
+    });
+    final rows = statementRows([item], billingType: '월대');
+
+    expect(rows.map((row) => row.amount), [3000000, -200000]);
   });
 
   test('statement footer block reaches the bottom margin of the page', () {

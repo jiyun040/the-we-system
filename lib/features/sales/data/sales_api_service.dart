@@ -147,7 +147,6 @@ class SalesApiService {
   }) async {
     try {
       final payload = entry.toEditableJson();
-      payload.remove('month');
       if (!includeUsageDates) {
         payload.remove('startDate');
         payload.remove('endDate');
