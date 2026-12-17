@@ -176,6 +176,18 @@ class SalesApiService {
     }
   }
 
+  /// [currentName]으로 보이는 협력사를 앞으로 [legalName]으로 표시한다.
+  Future<void> savePartnerName(String currentName, String legalName) async {
+    try {
+      await _dio.post<void>(
+        '/sales/partner-names',
+        data: {'currentName': currentName, 'legalName': legalName},
+      );
+    } on DioException catch (error) {
+      throw ApiException.fromDio(error);
+    }
+  }
+
   Future<void> deleteEntry(String id) async {
     try {
       await _dio.delete<void>('/sales/ledger/$id');

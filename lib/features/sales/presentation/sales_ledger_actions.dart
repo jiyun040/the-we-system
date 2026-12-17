@@ -205,7 +205,14 @@ extension _LedgerActions on _SalesLedgerPageState {
       );
       await showDialog<void>(
         context: context,
-        builder: (_) => _StatementDialog(statement: selected, month: _month),
+        builder: (_) => _StatementDialog(
+          statement: selected,
+          month: _month,
+          onSavePartnerName: (currentName, legalName) async {
+            await _api.savePartnerName(currentName, legalName);
+            if (mounted) unawaited(_load());
+          },
+        ),
       );
     } catch (cause, stackTrace) {
       logSwallowedError(cause, stackTrace);

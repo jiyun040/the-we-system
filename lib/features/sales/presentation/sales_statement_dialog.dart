@@ -1,10 +1,16 @@
 part of 'sales_ledger_page.dart';
 
 class _StatementDialog extends StatefulWidget {
-  const _StatementDialog({required this.statement, required this.month});
+  const _StatementDialog({
+    required this.statement,
+    required this.month,
+    required this.onSavePartnerName,
+  });
 
   final SalesStatement statement;
   final DateTime month;
+  final Future<void> Function(String currentName, String legalName)
+  onSavePartnerName;
 
   @override
   State<_StatementDialog> createState() => _StatementDialogState();
@@ -13,10 +19,14 @@ class _StatementDialog extends StatefulWidget {
 class _StatementDialogState extends State<_StatementDialog> {
   late SalesStatement statement;
 
+  /// 서버에 저장된 협력사명. 창을 닫지 않고 다시 고칠 때의 기준이 된다.
+  late String partnerName;
+
   @override
   void initState() {
     super.initState();
     statement = widget.statement;
+    partnerName = statement.items.firstOrNull?.partner.trim() ?? '';
   }
 
   Future<void> _editNotes() async {
@@ -31,13 +41,33 @@ class _StatementDialogState extends State<_StatementDialog> {
   }
 
   Future<void> _editRecipient() async {
-    final recipient = await showDialog<String>(
+    final canRemember =
+        partnerName.isNotEmpty &&
+        statement.items.firstOrNull?.invoiceIssuerType == '협력사';
+    final result = await showDialog<({String name, bool remember})>(
       context: context,
-      builder: (_) =>
-          _StatementRecipientDialog(initial: statement.recipientName),
+      builder: (_) => _StatementRecipientDialog(
+        initial: statement.recipientName,
+        canRemember: canRemember,
+      ),
     );
-    if (recipient == null) return;
-    setState(() => statement = statement.copyWith(recipient: recipient));
+    if (result == null) return;
+    setState(() => statement = statement.copyWith(recipient: result.name));
+    if (!result.remember || result.name.isEmpty) return;
+    try {
+      await widget.onSavePartnerName(partnerName, result.name);
+      partnerName = result.name;
+      if (mounted) showTheWeSnackBar(context, message: '협력사 상호를 저장했습니다.');
+    } catch (cause, stackTrace) {
+      logSwallowedError(cause, stackTrace);
+      if (mounted) {
+        showTheWeSnackBar(
+          context,
+          message: '협력사 상호를 저장하지 못했습니다. 이번 내역서에만 적용됩니다.',
+          type: TheWeSnackBarType.error,
+        );
+      }
+    }
   }
 
   @override
@@ -111,9 +141,13 @@ class _StatementDialogState extends State<_StatementDialog> {
 }
 
 class _StatementRecipientDialog extends StatefulWidget {
-  const _StatementRecipientDialog({required this.initial});
+  const _StatementRecipientDialog({
+    required this.initial,
+    required this.canRemember,
+  });
 
   final String initial;
+  final bool canRemember;
 
   @override
   State<_StatementRecipientDialog> createState() =>
@@ -123,13 +157,18 @@ class _StatementRecipientDialog extends StatefulWidget {
 class _StatementRecipientDialogState extends State<_StatementRecipientDialog> {
   late final controller = TextEditingController(text: widget.initial);
 
+  bool remember = false;
+
   @override
   void dispose() {
     controller.dispose();
     super.dispose();
   }
 
-  void _submit() => Navigator.pop(context, controller.text.trim());
+  void _submit() => Navigator.pop(context, (
+    name: controller.text.trim(),
+    remember: remember,
+  ));
 
   @override
   Widget build(BuildContext context) => TheWeModalSurface(
@@ -149,6 +188,14 @@ class _StatementRecipientDialogState extends State<_StatementRecipientDialog> {
           onFieldSubmitted: (_) => _submit(),
           decoration: const InputDecoration(hintText: '수신처 이름'),
         ),
+        if (widget.canRemember)
+          CheckboxListTile(
+            value: remember,
+            onChanged: (value) => setState(() => remember = value ?? false),
+            title: const Text('앞으로도 이 상호 사용'),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+          ),
         const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerRight,

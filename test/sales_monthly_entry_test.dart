@@ -42,6 +42,21 @@ void main() {
     );
   });
 
+  test('협력사 상호 저장은 현재 이름과 새 상호를 보낸다', () async {
+    final dio = Dio();
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          expect(options.method, 'POST');
+          expect(options.path, '/sales/partner-names');
+          expect(options.data, {'currentName': '삼창건설', 'legalName': '삼창건설(주)'});
+          handler.resolve(Response(requestOptions: options));
+        },
+      ),
+    );
+    await SalesApiService(dio).savePartnerName('삼창건설', '삼창건설(주)');
+  });
+
   test('월별 시작일이 같아져도 기존 호기의 계약 시작 순서를 유지한다', () {
     SalesLedgerEntry entry(String elevator, String contractStart) =>
         SalesLedgerEntry.fromJson({
