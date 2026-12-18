@@ -211,7 +211,7 @@ Future<void> _downloadStatementExcel(
   SalesStatement statement,
 ) async {
   await FileSaver.instance.saveFile(
-    name: '내역서_${statement.projectName}',
+    name: statement.projectName,
     bytes: await statementTemplateXlsx(statement),
     fileExtension: 'xlsx',
     mimeType: MimeType.microsoftExcel,
@@ -226,7 +226,7 @@ Future<void> _downloadStatementPdf(
 ) async {
   try {
     await FileSaver.instance.saveFile(
-      name: '내역서_${statement.projectName}',
+      name: statement.projectName,
       bytes: await statementTemplatePdf(statement),
       fileExtension: 'pdf',
       mimeType: MimeType.pdf,
