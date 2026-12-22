@@ -102,7 +102,7 @@ class _LedgerCreateDialogState extends State<_LedgerCreateDialog> {
               'projectName': project.text.trim(),
               'contractor': contractor.text.trim(),
               'partner': partner.text.trim(),
-              'machineNumber': elevator.text.trim(),
+              'elevator': elevator.text.trim(),
               'startDate': DateTime.now().toIso8601String().substring(0, 10),
               'status': '신규',
               'category': '본사',

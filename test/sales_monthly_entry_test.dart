@@ -57,6 +57,26 @@ void main() {
     await SalesApiService(dio).savePartnerName('삼창건설', '삼창건설(주)');
   });
 
+  test('직접 고친 사용 시작일은 최초 기록일보다 빨라도 그대로 보여준다', () {
+    SalesLedgerEntry entry(String startDate) => SalesLedgerEntry.fromJson({
+      'startDate': startDate,
+      'recordDate': '2026-12-22',
+      'contractStartDate': '2026-12-10',
+    });
+    expect(entry('2026-12-01').effectiveStartDate, DateTime(2026, 12, 1));
+    // 고치지 않은 사용일은 지금처럼 최초 기록일부터 센다.
+    expect(entry('2026-12-10').effectiveStartDate, DateTime(2026, 12, 22));
+  });
+
+  test('직접 추가한 항목만 수정한 호기를 저장 요청에 담는다', () {
+    Map<String, dynamic> payload({required bool isManual}) =>
+        SalesLedgerEntry.fromJson({
+          'isManual': isManual,
+        }).copyWith(elevator: '2호기').toEditableJson();
+    expect(payload(isManual: true)['elevator'], '2호기');
+    expect(payload(isManual: false).containsKey('elevator'), isFalse);
+  });
+
   test('월별 시작일이 같아져도 기존 호기의 계약 시작 순서를 유지한다', () {
     SalesLedgerEntry entry(String elevator, String contractStart) =>
         SalesLedgerEntry.fromJson({

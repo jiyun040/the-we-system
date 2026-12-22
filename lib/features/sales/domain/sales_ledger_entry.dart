@@ -26,6 +26,7 @@ class SalesLedgerEntry {
     this.contractStartDate,
     this.contractEndDate,
     this.recordDate,
+    this.isManual = false,
   });
 
   final String id;
@@ -33,6 +34,9 @@ class SalesLedgerEntry {
   final String contractor;
   final String partner;
   final String elevator;
+
+  /// ERP에서 직접 추가한 항목. PDAM에서 가져온 항목의 호기는 동기화가 덮어쓴다.
+  final bool isManual;
   final DateTime? startDate;
   final DateTime? endDate;
   final String? month;
@@ -43,6 +47,12 @@ class SalesLedgerEntry {
   final DateTime? recordDate;
   DateTime? get effectiveStartDate {
     if (recordDate == null) return startDate;
+    // 계약 시작일과 다른 사용일은 직접 고쳤거나 월별로 정해진 값이므로 그대로 쓴다.
+    if (startDate != null &&
+        contractStartDate != null &&
+        startDate != contractStartDate) {
+      return startDate;
+    }
     if (startDate == null || recordDate!.isAfter(startDate!)) return recordDate;
     return startDate;
   }
@@ -97,6 +107,7 @@ class SalesLedgerEntry {
           json['machineNumber']?.toString() ??
           json['elevator']?.toString() ??
           '',
+      isManual: json['isManual'] == true,
       startDate: nullableDate(json['startDate']),
       endDate: nullableDate(json['endDate']),
       month: json['month']?.toString(),
@@ -131,6 +142,7 @@ class SalesLedgerEntry {
 
   Map<String, dynamic> toEditableJson() => {
     if (month?.isNotEmpty ?? false) 'month': month,
+    if (isManual) 'elevator': elevator,
     'startDate': startDate?.toIso8601String().substring(0, 10),
     'endDate': endDate?.toIso8601String().substring(0, 10),
     'category': category,
@@ -147,6 +159,7 @@ class SalesLedgerEntry {
   };
 
   SalesLedgerEntry copyWith({
+    String? elevator,
     DateTime? startDate,
     bool clearStartDate = false,
     DateTime? endDate,
@@ -170,7 +183,8 @@ class SalesLedgerEntry {
     projectName: projectName,
     contractor: contractor,
     partner: partner,
-    elevator: elevator,
+    elevator: elevator ?? this.elevator,
+    isManual: isManual,
     startDate: clearStartDate ? null : startDate ?? this.startDate,
     endDate: clearEndDate ? null : endDate ?? this.endDate,
     month: month,

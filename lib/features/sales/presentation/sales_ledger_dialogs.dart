@@ -16,6 +16,7 @@ class LedgerEditDialogState extends State<LedgerEditDialog> {
   late TextEditingController amount;
   late TextEditingController installment;
   late TextEditingController note;
+  late TextEditingController elevator;
   late TextEditingController adjustment;
   late TextEditingController adjustmentReason;
   late TextEditingController invoiceIssuer;
@@ -38,6 +39,7 @@ class LedgerEditDialogState extends State<LedgerEditDialog> {
     );
     installment = TextEditingController(text: item.installment.toString());
     note = TextEditingController(text: item.note);
+    elevator = TextEditingController(text: item.elevator);
     adjustment = TextEditingController(text: item.adjustmentAmount.toString());
     adjustmentReason = TextEditingController(text: item.adjustmentReason);
     invoiceIssuer = TextEditingController();
@@ -59,6 +61,7 @@ class LedgerEditDialogState extends State<LedgerEditDialog> {
     amount.dispose();
     installment.dispose();
     note.dispose();
+    elevator.dispose();
     adjustment.dispose();
     adjustmentReason.dispose();
     invoiceIssuer.dispose();
@@ -233,6 +236,14 @@ class LedgerEditDialogState extends State<LedgerEditDialog> {
                         setState(() => status = value ?? '신규'),
                   ),
                 ),
+                if (item.isManual)
+                  field(
+                    '호기',
+                    TextField(
+                      controller: elevator,
+                      decoration: const InputDecoration(isDense: true),
+                    ),
+                  ),
                 dateField('시작일', usageStart, 'start'),
                 dateField('종료일', usageEnd, 'end'),
                 field(
@@ -378,6 +389,7 @@ class LedgerEditDialogState extends State<LedgerEditDialog> {
                 Navigator.pop(
                   context,
                   item.copyWith(
+                    elevator: elevator.text.trim(),
                     startDate: usageStart,
                     clearStartDate: usageStart == null,
                     endDate: usageEnd,
