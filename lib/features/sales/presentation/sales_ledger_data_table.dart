@@ -157,7 +157,18 @@ class _LedgerTableState extends State<_LedgerTable> {
       ),
       onChanged: (raw) {
         final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
-        if (digits.length != 4) return;
+        if (digits.length < 4) {
+          // 모두 지우고 저장하면 날짜를 삭제하고, 덜 입력한 값은 저장하지 않는다.
+          pending = digits.isEmpty && value != null
+              ? item.copyWith(
+                  clearBillingDate: kind == 'billing',
+                  clearInvoiceDate: kind == 'invoice',
+                  clearDepositDate: kind == 'deposit',
+                )
+              : null;
+          return;
+        }
+        if (digits.length > 4) return;
         final parsed = DateTime.tryParse(
           '${month.year}-${digits.substring(0, 2)}-${digits.substring(2)}',
         );
