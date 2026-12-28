@@ -170,9 +170,12 @@ extension _LedgerActions on _SalesLedgerPageState {
         title: '청구기간 시작일',
       );
       if (start == null || !mounted) return;
+      // 오늘 이후도 고를 수 있지만 기본 선택은 오늘을 넘기지 않는다.
+      final today = DateUtils.dateOnly(DateTime.now());
+      final defaultEnd = initialEnd.isAfter(today) ? today : initialEnd;
       final end = await showTheWeDatePicker(
         context,
-        initialDate: initialEnd.isBefore(start) ? start : initialEnd,
+        initialDate: defaultEnd.isBefore(start) ? start : defaultEnd,
         firstDate: start,
         lastDate: DateTime(DateTime.now().year + 5, 12, 31),
         title: '청구기간 종료일',
