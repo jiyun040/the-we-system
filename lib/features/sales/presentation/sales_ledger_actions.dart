@@ -174,7 +174,7 @@ extension _LedgerActions on _SalesLedgerPageState {
         context,
         initialDate: initialEnd.isBefore(start) ? start : initialEnd,
         firstDate: start,
-        lastDate: DateTime.now(),
+        lastDate: DateTime(DateTime.now().year + 5, 12, 31),
         title: '청구기간 종료일',
       );
       if (end == null || !mounted) return;
