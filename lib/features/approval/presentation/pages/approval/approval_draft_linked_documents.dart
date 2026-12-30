@@ -149,6 +149,7 @@ class ApprovalDraftInputRow extends StatelessWidget {
       valuePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: CustomTextFormField(
         controller: controller,
+        maxLines: 1,
         style: TheWeTextStyle.body.copyWith(fontSize: 16),
         decoration: const InputDecoration(
           fillColor: TheWeColor.white,

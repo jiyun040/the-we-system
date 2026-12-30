@@ -309,6 +309,8 @@ class _Header extends StatelessWidget {
                     child: CustomTextFormField(
                       controller: controller,
                       height: 42,
+                      maxLines: 1,
+                      textInputAction: TextInputAction.search,
                       onChanged: onChanged,
                       decoration: InputDecoration(
                         hintText: '문서명, 기안자, 양식 검색',

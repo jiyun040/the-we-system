@@ -96,6 +96,8 @@ class ApprovalTreePanel extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             child: CustomTextFormField(
               controller: controller,
+              maxLines: 1,
+              textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: searchHint,
                 suffixIcon: const Icon(Icons.search),
