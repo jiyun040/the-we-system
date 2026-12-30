@@ -26,8 +26,18 @@ class ApprovalHomePage extends ConsumerStatefulWidget {
 class _ApprovalHomePageState extends ConsumerState<ApprovalHomePage> {
   final TextEditingController searchController = TextEditingController();
   final ScrollController waitingScrollController = ScrollController();
+  final ScrollController searchScrollController = ScrollController();
   bool _checkedAdminRestore = false;
   bool _noticePopupChecked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // 화면이 다시 만들어져도 남아 있는 검색어와 입력창을 맞춘다.
+    searchController.text =
+        ref.read(approvalDashboardControllerProvider).asData?.value.keyword ??
+        '';
+  }
 
   Future<void> _returnToAdminAccessGate(String userId) async {
     final shouldRestore = await shouldOfferAdminModeAfterRefresh(userId);
@@ -42,20 +52,21 @@ class _ApprovalHomePageState extends ConsumerState<ApprovalHomePage> {
   void dispose() {
     searchController.dispose();
     waitingScrollController.dispose();
+    searchScrollController.dispose();
     super.dispose();
   }
 
-  void _scrollWaitingDocuments(double delta) {
-    if (!waitingScrollController.hasClients) {
+  void _scrollDocuments(ScrollController controller, double delta) {
+    if (!controller.hasClients) {
       return;
     }
 
-    final target = (waitingScrollController.offset + delta).clamp(
+    final target = (controller.offset + delta).clamp(
       0.0,
-      waitingScrollController.position.maxScrollExtent,
+      controller.position.maxScrollExtent,
     );
 
-    waitingScrollController.animateTo(
+    controller.animateTo(
       target,
       duration: const Duration(milliseconds: 260),
       curve: Curves.easeOut,
@@ -89,10 +100,9 @@ class _ApprovalHomePageState extends ConsumerState<ApprovalHomePage> {
           }
           final dashboard = approvalState.dashboard;
           final keyword = approvalState.keyword.trim();
-          final waitingDocuments = _filterDocuments(
-            dashboard.waitingDocuments,
-            keyword,
-          );
+          final showSearchResults =
+              keyword.isNotEmpty &&
+              approvalState.isAppEnabled(PortalAppId.approval);
 
           final isPhone = MediaQuery.sizeOf(context).width < 520;
 
@@ -133,6 +143,27 @@ class _ApprovalHomePageState extends ConsumerState<ApprovalHomePage> {
                         ),
                       ),
                     ),
+                    if (showSearchResults)
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          isPhone ? 18 : 28,
+                          isPhone ? 18 : 24,
+                          isPhone ? 18 : 28,
+                          0,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: ApprovalProcessingSection(
+                            title: '검색 결과',
+                            documents: _searchDocuments(approvalState, keyword),
+                            controller: searchScrollController,
+                            mobileLimit: null,
+                            onScrollLeft: () =>
+                                _scrollDocuments(searchScrollController, -300),
+                            onScrollRight: () =>
+                                _scrollDocuments(searchScrollController, 300),
+                          ),
+                        ),
+                      ),
                     SliverPadding(
                       padding: EdgeInsets.fromLTRB(
                         isPhone ? 18 : 28,
@@ -155,10 +186,12 @@ class _ApprovalHomePageState extends ConsumerState<ApprovalHomePage> {
                         sliver: SliverToBoxAdapter(
                           child: ApprovalProcessingSection(
                             title: '결재 대기 문서',
-                            documents: waitingDocuments,
+                            documents: dashboard.waitingDocuments,
                             controller: waitingScrollController,
-                            onScrollLeft: () => _scrollWaitingDocuments(-300),
-                            onScrollRight: () => _scrollWaitingDocuments(300),
+                            onScrollLeft: () =>
+                                _scrollDocuments(waitingScrollController, -300),
+                            onScrollRight: () =>
+                                _scrollDocuments(waitingScrollController, 300),
                           ),
                         ),
                       ),
@@ -204,7 +237,9 @@ class _ApprovalHomePageState extends ConsumerState<ApprovalHomePage> {
     final userId = approvalState.currentUser?.id;
     if (userId == null) return;
     final notices =
-        approvalState.notices.where((notice) => !notice.isDraft && notice.isPublished).toList()
+        approvalState.notices
+            .where((notice) => !notice.isDraft && notice.isPublished)
+            .toList()
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     if (notices.isEmpty) return;
 
@@ -223,20 +258,28 @@ class _ApprovalHomePageState extends ConsumerState<ApprovalHomePage> {
     });
   }
 
-  List<ApprovalDocument> _filterDocuments(
-    List<ApprovalDocument> documents,
+  /// 상세 화면에서 열 수 있는 문서만 검색한다. 남의 작성중 문서는 제외한다.
+  List<ApprovalDocument> _searchDocuments(
+    ApprovalDashboardState state,
     String keyword,
   ) {
-    if (keyword.isEmpty) {
-      return documents;
-    }
+    final documents = state.canAccessComprehensiveManagement
+        ? state.documents
+        : state.visibleDocuments;
+    final query = keyword.toLowerCase();
+    final userName = state.currentUser?.name;
 
     return documents.where((document) {
-      return document.title.contains(keyword) ||
-          document.drafter.contains(keyword) ||
-          document.form.contains(keyword) ||
-          document.department.contains(keyword);
-    }).toList();
+      if (document.status == '작성중' && document.drafter != userName) {
+        return false;
+      }
+      return [
+        document.title,
+        document.drafter,
+        document.form,
+        document.department,
+      ].any((value) => value.toLowerCase().contains(query));
+    }).toList()..sort((a, b) => b.draftedAt.compareTo(a.draftedAt));
   }
 }
 

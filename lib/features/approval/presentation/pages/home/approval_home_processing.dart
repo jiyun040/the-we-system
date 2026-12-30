@@ -35,6 +35,7 @@ class ApprovalProcessingSection extends StatelessWidget {
     required this.controller,
     required this.onScrollLeft,
     required this.onScrollRight,
+    this.mobileLimit = 3,
   });
 
   final String title;
@@ -42,6 +43,9 @@ class ApprovalProcessingSection extends StatelessWidget {
   final ScrollController controller;
   final VoidCallback onScrollLeft;
   final VoidCallback onScrollRight;
+
+  /// 좁은 화면에서 보여줄 최대 건수. null이면 모두 보여준다.
+  final int? mobileLimit;
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +70,7 @@ class ApprovalProcessingSection extends StatelessWidget {
             if (constraints.maxWidth < 520) {
               return Column(
                 children: documents
-                    .take(3)
+                    .take(mobileLimit ?? documents.length)
                     .map(
                       (document) => Padding(
                         padding: const EdgeInsets.only(bottom: 10),
@@ -116,13 +120,13 @@ class ApprovalProcessingSection extends StatelessWidget {
                   children: [
                     _RoundMoveButton(
                       icon: Icons.chevron_left,
-                      tooltip: '이전 결재 대기 문서',
+                      tooltip: '이전 $title',
                       onPressed: onScrollLeft,
                     ),
                     const SizedBox(width: 14),
                     _RoundMoveButton(
                       icon: Icons.chevron_right,
-                      tooltip: '다음 결재 대기 문서',
+                      tooltip: '다음 $title',
                       onPressed: onScrollRight,
                     ),
                   ],
