@@ -258,7 +258,7 @@ class _ApprovalHomePageState extends ConsumerState<ApprovalHomePage> {
     });
   }
 
-  /// 상세 화면에서 열 수 있는 문서만 검색한다. 남의 작성중 문서는 제외한다.
+  /// 상세 화면에서 열 수 있는 문서만 검색한다. 완료 문서와 남의 작성중 문서는 제외한다.
   List<ApprovalDocument> _searchDocuments(
     ApprovalDashboardState state,
     String keyword,
@@ -270,6 +270,7 @@ class _ApprovalHomePageState extends ConsumerState<ApprovalHomePage> {
     final userName = state.currentUser?.name;
 
     return documents.where((document) {
+      if (document.status == '완료') return false;
       if (document.status == '작성중' && document.drafter != userName) {
         return false;
       }

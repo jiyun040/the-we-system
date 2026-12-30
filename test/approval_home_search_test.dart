@@ -26,24 +26,28 @@ const _account = EmployeeAccount(
   position: '사원',
 );
 
-ApprovalDocument _document(String id, String title, String drafter) =>
-    ApprovalDocument(
-      id: id,
-      title: title,
-      drafter: drafter,
-      department: '기술부',
-      form: '휴가신청서',
-      status: '완료',
-      draftedAt: '2026-12-0$id',
-      dueDate: '2026-12-31',
-      progress: 100,
-      steps: const [],
-      references: const [],
-      viewers: const [],
-      receivers: const [],
-      histories: const [],
-      attachments: const [],
-    );
+ApprovalDocument _document(
+  String id,
+  String title,
+  String drafter, {
+  String status = '결재대기',
+}) => ApprovalDocument(
+  id: id,
+  title: title,
+  drafter: drafter,
+  department: '기술부',
+  form: '휴가신청서',
+  status: status,
+  draftedAt: '2026-12-0$id',
+  dueDate: '2026-12-31',
+  progress: 100,
+  steps: const [],
+  references: const [],
+  viewers: const [],
+  receivers: const [],
+  histories: const [],
+  attachments: const [],
+);
 
 Future<void> _pumpHome(
   WidgetTester tester,
@@ -101,6 +105,7 @@ void main() {
         _document('1', '연말 연차 신청', '김직원'),
         _document('2', '출장 보고', '김직원'),
         _document('3', '비공개 연차 신청', '박직원'),
+        _document('4', '지난 연차 신청', '김직원', status: '완료'),
       ],
     );
     expect(find.text('검색 결과'), findsNothing);
