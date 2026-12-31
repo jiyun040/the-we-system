@@ -149,12 +149,13 @@ extension ApprovalDashboardLeaveActions on ApprovalDashboardController {
     if (reason.trim().isEmpty) return '수정 사유를 입력해 주세요.';
     var available = current.remainingAnnualLeaveFor(account);
     final currentYear = DateTime.now().year;
-    final requestYear = DateTime.tryParse(request.startDate)?.year;
+    final requestYear = request.attributionYear;
     if (requestYear == currentYear &&
         (request.status == '승인완료' || request.status == '승인대기')) {
       available += request.days;
     }
-    if (parsedStart.year == currentYear && days > available) {
+    final editedYear = math.min(requestYear ?? currentYear, parsedStart.year);
+    if (editedYear == currentYear && days > available) {
       return '잔여 휴가 ${available.toStringAsFixed(available == available.roundToDouble() ? 0 : 1)}일을 초과했습니다.';
     }
     try {

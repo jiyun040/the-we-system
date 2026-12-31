@@ -126,6 +126,7 @@ LeaveRequest _leaveRequest(Map<String, dynamic> data) => LeaveRequest(
   startDate: data['startDate']?.toString() ?? '',
   endDate: data['endDate']?.toString() ?? '',
   days: (data['days'] as num?)?.toDouble() ?? 0,
+  leaveYear: (data['leaveYear'] as num?)?.toInt(),
   reason: data['reason']?.toString() ?? '',
   status: data['status']?.toString() == '승인'
       ? '승인완료'

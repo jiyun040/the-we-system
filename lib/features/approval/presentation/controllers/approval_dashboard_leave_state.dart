@@ -84,7 +84,15 @@ extension ApprovalDashboardLeaveState on ApprovalDashboardState {
           : (double.tryParse(contentDays ?? '') ?? calculatedDays),
       reason: fields['reason'] ?? fields['leaveReason'] ?? document.content,
       status: '결재대기',
+      leaveYear: _leaveYearOf(document.draftedAt, startDate),
     );
+  }
+
+  int? _leaveYearOf(String requestedAt, String startDate) {
+    final requested = DateTime.tryParse(requestedAt)?.year;
+    final start = DateTime.tryParse(startDate)?.year;
+    if (requested == null || start == null) return start ?? requested;
+    return requested < start ? requested : start;
   }
 
   String _leaveRequestIdForDocument(ApprovalDocument document) {
@@ -270,7 +278,7 @@ extension ApprovalDashboardLeaveState on ApprovalDashboardState {
       .fold(0, (sum, request) => sum + request.days);
 
   bool _isCurrentLeaveYear(LeaveRequest request) =>
-      DateTime.tryParse(request.startDate)?.year == DateTime.now().year;
+      request.attributionYear == DateTime.now().year;
 
   double get remainingAnnualLeave =>
       (totalAnnualLeave - usedAnnualLeave - pendingAnnualLeave)

@@ -33,6 +33,29 @@ EmployeeAccount _directoryAccount({
 );
 
 void main() {
+  test('올해 신청한 내년 휴가는 올해 잔여에서 차감한다', () {
+    final year = DateTime.now().year;
+    LeaveRequest leave(String id, {int? leaveYear}) => LeaveRequest(
+      id: id,
+      userId: 'employee-test',
+      type: '연차',
+      startDate: '${year + 1}-01-04',
+      endDate: '${year + 1}-01-04',
+      days: 1,
+      reason: '테스트',
+      leaveYear: leaveYear,
+    );
+
+    final state = signedOutApprovalState.copyWith(
+      accounts: const [_account],
+      leaveRequests: [leave('this-year', leaveYear: year)],
+    );
+    expect(state.pendingAnnualLeaveFor('employee-test'), 1);
+
+    final nextYear = state.copyWith(leaveRequests: [leave('no-year')]);
+    expect(nextYear.pendingAnnualLeaveFor('employee-test'), 0);
+  });
+
   test('시스템 관리자는 휴가 관리 대상에서 제외하되 처리 권한은 유지한다', () {
     const admin = EmployeeAccount(
       id: 'admin',

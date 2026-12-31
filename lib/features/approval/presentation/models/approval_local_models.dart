@@ -413,6 +413,7 @@ class LeaveRequest {
     this.rejectionReason = '',
     this.directEntry = false,
     this.registeredBy = '',
+    this.leaveYear,
   });
 
   final String id;
@@ -429,6 +430,10 @@ class LeaveRequest {
   final String rejectionReason;
   final bool directEntry;
   final String registeredBy;
+  final int? leaveYear;
+
+  /// 차감 연도: 신청한 해. 서버 값이 없으면 시작일의 연도를 쓴다.
+  int? get attributionYear => leaveYear ?? DateTime.tryParse(startDate)?.year;
 
   LeaveRequest copyWith({
     String? userId,
@@ -454,5 +459,6 @@ class LeaveRequest {
     rejectionReason: rejectionReason ?? this.rejectionReason,
     directEntry: directEntry ?? this.directEntry,
     registeredBy: registeredBy ?? this.registeredBy,
+    leaveYear: leaveYear,
   );
 }

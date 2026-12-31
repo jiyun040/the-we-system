@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'approval_admin_dependencies.dart';
 export '../../widgets/admin_otp_dialog.dart';
 
@@ -278,14 +280,16 @@ Future<void> _showAdminLeaveEditorDialog(
                     existingRequest != null &&
                         (existingRequest.status == '승인완료' ||
                             existingRequest.status == '승인대기') &&
-                        DateTime.tryParse(existingRequest.startDate)?.year ==
-                            DateTime.now().year
+                        existingRequest.attributionYear == DateTime.now().year
                     ? existingRequest.days
                     : 0.0;
                 final available =
                     current.remainingAnnualLeaveFor(account) + restorableDays;
-                if (selection.startDate.year == DateTime.now().year &&
-                    days > available) {
+                final editedYear = math.min(
+                  existingRequest?.attributionYear ?? DateTime.now().year,
+                  selection.startDate.year,
+                );
+                if (editedYear == DateTime.now().year && days > available) {
                   setDialogState(
                     () => error = '잔여 휴가 ${adminLeaveDays(available)}를 초과했습니다.',
                   );
